@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>NSE Company Financial Analyzer</title>
+<!-- v5 FINAL: bilingual EN/HI · floating tooltips+formulas · sectioned beginner guide · tab reading guide · interactive charts · dual-source verifier · fixed methodology -->
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Blue theme — tweak --accent to change the primary colour site-wide */
+    --bg:#f3f6fb; --card:#ffffff; --ink:#16233d; --muted:#5e6b84;
+    --accent:#1a56db; --accent2:#12b76a; --neg:#e0524a; --border:#dde5f2;
+    --chip:#e8effc; --navy:#12335f; --amber:#f4a63b;
+    --font-head:'Poppins','Segoe UI',system-ui,sans-serif;
+    --font-body:'Inter','Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:var(--font-body); background:var(--bg); color:var(--ink); min-height:100vh;}
+  h1,h2,h3,h4,h5{font-family:var(--font-head);}
+  .wrap{max-width:1180px; margin:0 auto; padding:24px 20px 60px;}
+  header{display:flex; align-items:center; gap:12px; margin-bottom:6px;}
+  header .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#1a56db,#12335f);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;}
+  h1{font-size:22px; font-weight:700;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:20px;}
+  .searchbar{position:relative; display:flex; gap:10px; margin-bottom:10px;}
+  #symInput{flex:1; padding:14px 16px; font-size:16px; border:1.5px solid var(--border); border-radius:12px; outline:none; background:var(--card); text-transform:uppercase;}
+  #symInput:focus{border-color:var(--accent);}
+  #goBtn{padding:14px 28px; font-size:15px; font-weight:600; color:#fff; background:var(--accent); border:none; border-radius:12px; cursor:pointer;}
+  #goBtn:hover{background:#1548b8;}
+  #goBtn:disabled{background:#9db4e8; cursor:wait;}
+  #suggest{position:absolute; top:56px; left:0; right:150px; background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 24px rgba(20,30,60,.12); z-index:50; display:none; max-height:320px; overflow-y:auto;}
+  #suggest div{padding:10px 14px; cursor:pointer; font-size:14px; display:flex; justify-content:space-between; gap:10px;}
+  #suggest div:hover{background:var(--chip);}
+  #suggest .nm{color:var(--muted); font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px;}
+  .chips span{background:var(--chip); color:var(--accent); padding:6px 14px; border-radius:20px; font-size:13px; cursor:pointer; font-weight:600;}
+  .chips span:hover{background:#dbe4ff;}
+  #status{margin:14px 0; font-size:14px; color:var(--muted); display:none;}
+  #status.err{color:var(--neg); font-weight:600;}
+  .spinner{display:inline-block; width:14px; height:14px; border:2px solid #c7d2ea; border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; margin-right:8px;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #report{display:none;}
+  .cohead{display:flex; flex-wrap:wrap; align-items:baseline; gap:12px; margin:8px 0 4px;}
+  .cohead h2{font-size:24px;}
+  .cohead .tick{background:var(--ink); color:#fff; font-size:12px; padding:3px 10px; border-radius:6px; font-weight:700;}
+  .cohead .px{font-size:22px; font-weight:700;}
+  .cohead .px small{font-size:12px; color:var(--muted); font-weight:400;}
+  .nselink{font-size:13px; margin-bottom:16px;}
+  .nselink a{color:var(--accent);}
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 24px;}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px;}
+  .card .k{font-size:12px; color:var(--muted); margin-bottom:4px;}
+  .card .v{font-size:18px; font-weight:700;}
+  .tabs{display:flex; gap:4px; flex-wrap:wrap; border-bottom:2px solid var(--border); margin-bottom:0;}
+  .tabs button{padding:10px 18px; font-size:14px; font-weight:600; border:none; background:none; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px;}
+  .tabs button.on{color:var(--accent); border-bottom-color:var(--accent);}
+  .pane{display:none; background:var(--card); border:1px solid var(--border); border-top:none; border-radius:0 0 12px 12px; padding:18px; overflow-x:auto;}
+  .pane.on{display:block;}
+  table{width:100%; border-collapse:collapse; font-size:13.5px; min-width:640px;}
+  th,td{padding:9px 12px; text-align:right; border-bottom:1px solid var(--border); white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left; font-weight:600; position:sticky; left:0; background:var(--card);}
+  thead th{color:var(--muted); font-weight:700; font-size:12.5px; background:#f8fafd;}
+  tr.sec td{font-weight:700; background:#f8fafd; color:var(--accent);}
+  td.neg{color:var(--neg);}
+  .grow{color:var(--accent2); font-weight:600;}
+  .shrink{color:var(--neg); font-weight:600;}
+  .charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:16px;}
+  @media(max-width:920px){.charts{grid-template-columns:1fr;}}
+  .chartbox{background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px; height:300px;}
+  .toolrow{display:flex; justify-content:space-between; align-items:center; margin:22px 0 10px; flex-wrap:wrap; gap:10px;}
+  .toolrow h3{font-size:16px;}
+  #xlBtn{padding:9px 18px; font-size:13.5px; font-weight:600; background:var(--accent2); color:#fff; border:none; border-radius:9px; cursor:pointer;}
+  #xlBtn:hover{background:#0b8a5f;}
+  .note{font-size:12px; color:var(--muted); margin-top:18px; line-height:1.55;}
+  .sect{margin-top:22px;}
+  .sect h4{font-size:15px; margin-bottom:8px; display:flex; align-items:center; gap:8px;}
+  .sect p{font-size:14px; line-height:1.65; color:#2a3446; margin-bottom:8px;}
+  .tag{display:inline-block; background:var(--chip); color:var(--accent); font-size:12px; font-weight:600; padding:3px 12px; border-radius:14px; margin-right:6px;}
+  .pncols{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media(max-width:760px){.pncols{grid-template-columns:1fr;}}
+  .pnbox{border:1px solid var(--border); border-radius:12px; padding:14px 16px;}
+  .pnbox.p{background:#f0faf5; border-color:#c3e8d4;}
+  .pnbox.n{background:#fdf3f3; border-color:#f2d2d2;}
+  .pnbox h5{font-size:13.5px; margin-bottom:8px;}
+  .pnbox.p h5{color:var(--accent2);} .pnbox.n h5{color:var(--neg);}
+  .pnbox ul{margin-left:18px;}
+  .pnbox li{font-size:13.5px; line-height:1.55; margin-bottom:6px;}
+  .verdict{display:flex; flex-wrap:wrap; gap:16px; align-items:center; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px;}
+  .vbadge{font-size:16px; font-weight:800; padding:10px 22px; border-radius:10px; color:#fff;}
+  .vbadge.under{background:var(--accent2);} .vbadge.fair{background:var(--amber);} .vbadge.over{background:var(--neg);}
+  .vnum{font-size:13.5px; line-height:1.7;}
+  .vtable{font-size:13px; min-width:0 !important;}
+  .disc{background:#fff8e6; border:1px solid #f0dfae; border-radius:10px; padding:10px 14px; font-size:12px; color:#7a6415; line-height:1.55;}
+  .topbtn{padding:8px 14px; font-size:13px; font-weight:600; border:1.5px solid var(--border); background:var(--card); color:var(--accent); border-radius:9px; cursor:pointer; white-space:nowrap;}
+  .topbtn:hover{background:var(--chip);}
+  .ibtn{display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; background:#d9e2f5; color:#3b5bd0; font-size:10px; font-weight:700; font-style:normal; margin-left:6px; cursor:help; vertical-align:1px; outline:none;}
+  .ibtn:hover, .ibtn:focus{background:#3b5bd0; color:#fff;}
+  #tipbox{display:none; position:fixed; z-index:9999; background:#1a2233; color:#fff; padding:10px 14px; border-radius:10px; font-size:12.5px; line-height:1.55; width:300px; box-shadow:0 10px 30px rgba(0,0,0,.35); pointer-events:none;}
+  #tipbox b{display:block; font-size:13px; margin-bottom:5px; color:#9db8f5;}
+  #tipbox ul{margin:0 0 0 16px; padding:0;}
+  #tipbox li{margin-bottom:4px;}
+  #tipbox li:last-child{margin-bottom:0;}
+  .rangebtns{display:flex; gap:6px; justify-content:flex-end; margin-bottom:6px;}
+  .rangebtns button{padding:3px 12px; font-size:11.5px; font-weight:700; border:1px solid var(--border); background:#fff; color:var(--muted); border-radius:14px; cursor:pointer;}
+  .rangebtns button.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .tabinfo{width:26px; height:26px; border-radius:50%; border:1.5px solid var(--accent); background:var(--chip); color:var(--accent); font-weight:800; font-size:13px; cursor:pointer; margin-left: auto; align-self:center;}
+  .tabinfo:hover{background:var(--accent); color:#fff;}
+  .tabguide{background:#eef4ff; border:1px solid #c8d8f8; border-top:none; padding:12px 18px; font-size:13px; line-height:1.65; color:#25355c; display:none;}
+  .tabguide.open{display:block;}
+  .vcheck{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px;}
+  .vcheck span{font-size:12.5px; padding:6px 12px; border-radius:16px; font-weight:600;}
+  .vcheck .ok{background:#e6f7ef; color:#0b7a4d; border:1px solid #b8e6cf;}
+  .vcheck .warn{background:#fdeeee; color:#b42323; border:1px solid #f3caca;}
+  .vcheck .na{background:#f1f3f7; color:#8a93a5; border:1px solid #e0e4ec;}
+  #guideModal{display:none; position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:100; padding:4vh 16px;}
+  #guideModal.open{display:flex; justify-content:center; align-items:flex-start;}
+  .gsheet{background:#fff; border-radius:14px; max-width:760px; width:100%; max-height:88vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.25);}
+  .ghead{display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--border);}
+  .ghead h3{font-size:17px;}
+  #gClose{border:none; background:none; font-size:18px; cursor:pointer; color:var(--muted);}
+  .gbody{overflow-y:auto; padding:6px 20px 20px;}
+  .gterm{padding:13px 0; border-bottom:1px solid var(--border);}
+  .gterm b{font-size:14.5px; color:var(--accent);}
+  .gterm p{font-size:13.5px; line-height:1.6; margin-top:4px; color:#2a3446;}
+  .gterm .ghow{font-size:12.5px; color:var(--accent2); margin-top:3px; line-height:1.5;}
+  .gsec{margin:18px 0 4px; padding:12px 14px; background:var(--chip); border-radius:10px;}
+  .gsec b{font-size:15px; color:var(--accent);}
+  .gsec p{font-size:13px; line-height:1.6; color:#2a3446; margin-top:4px;}
+  .gtabs{display:flex; gap:6px; flex-wrap:wrap; padding:10px 0 4px; position:sticky; top:0; background:#fff; z-index:5;}
+  .gtabs button{padding:7px 16px; font-size:13px; font-weight:700; border:1.5px solid var(--border); background:#fff; color:var(--muted); border-radius:18px; cursor:pointer;}
+  .gtabs button.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .gnav{display:flex; justify-content:space-between; margin-top:14px;}
+  .gnav button{padding:8px 18px; font-size:13px; font-weight:700; border:1.5px solid var(--accent); background:var(--chip); color:var(--accent); border-radius:9px; cursor:pointer;}
+  .gnav button:disabled{opacity:.35; cursor:default;}
+  .pxnote{font-size:11.5px; color:var(--muted); font-weight:400; display:block;}
+  footer{margin-top:30px; font-size:12px; color:var(--muted); text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">₹</div>
+    <div style="flex:1">
+      <h1 id="uiTitle">NSE Company Financial Analyzer</h1>
+      <div class="sub" id="uiSub">Enter an NSE trade code / symbol → pull up to 5 years of posted financials in a structured, analysis-ready format</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="topbtn" id="guideBtn">📖 <span id="uiGuide">Beginner's Guide</span></button>
+      <button class="topbtn" id="langBtn">हिंदी</button>
+    </div>
+  </header>
+
+
+  <div id="guideModal">
+    <div class="gsheet">
+      <div class="ghead"><h3 id="gTitle"></h3><button id="gClose">✕</button></div>
+      <div class="gbody" id="gBody"></div>
+    </div>
+  </div>
+
+
+  <div class="searchbar">
+    <input id="symInput" placeholder="Enter NSE symbol or company name — e.g. TCS, RELIANCE, HDFCBANK…" autocomplete="off">
+    <button id="goBtn">Analyze</button>
+    <div id="suggest"></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="status"></div>
+
+
+  <div id="report">
+    <div class="cohead">
+      <h2 id="coName"></h2><span class="tick" id="coTick"></span>
+      <span class="px" id="coPx"></span>
+    </div>
+    <div class="nselink" id="nseLink"></div>
+    <div class="cards" id="cards"></div>
+
+
+    <div class="toolrow">
+      <h3><span id="uiStat">Financial Statements</span> <span id="uiStatNote" style="font-size:12px;color:var(--muted);font-weight:400">(₹ Crore, consolidated where available · fiscal year ending March)</span></h3>
+      <div style="display:flex;gap:8px;">
+        <button id="pdfBtn" style="padding:9px 18px;font-size:13.5px;font-weight:600;background:#1a56db;color:#fff;border:none;border-radius:9px;cursor:pointer;">🖨 PDF Report</button>
+        <button id="xlBtn">⬇ Export to Excel</button>
+      </div>
+    </div>
+    <div class="tabs" id="tabs">
+      <button data-p="ov" class="on" data-t="tab_ov">Overview &amp; Verdict</button>
+      <button data-p="ch" data-t="tab_ch">Charts</button>
+      <button data-p="pl" data-t="tab_pl">Profit &amp; Loss</button>
+      <button data-p="bs" data-t="tab_bs">Balance Sheet</button>
+      <button data-p="cf" data-t="tab_cf">Cash Flow</button>
+      <button data-p="rt" data-t="tab_rt">Ratios</button>
+      <button class="tabinfo" id="tabInfoBtn" type="button">i</button>
+    </div>
+    <div class="tabguide" id="tabGuide"></div>
+    <div class="pane on" id="pane-ov"></div>
+    <div class="pane" id="pane-pl"></div>
+    <div class="pane" id="pane-bs"></div>
+    <div class="pane" id="pane-cf"></div>
+    <div class="pane" id="pane-rt"></div>
+    <div class="pane" id="pane-ch">
+      <div class="charts">
+        <div class="chartbox">
+          <div class="rangebtns" id="pxRange"><button data-r="12">1Y</button><button data-r="36">3Y</button><button data-r="999" class="on">5Y</button></div>
+          <div style="height:calc(100% - 32px)"><canvas id="chPrice"></canvas></div>
+        </div>
+        <div class="chartbox"><canvas id="chRevPat"></canvas></div>
+        <div class="chartbox"><canvas id="chMargin"></canvas></div>
+        <div class="chartbox"><canvas id="chCash"></canvas></div>
+      </div>
+    </div>
+
+
+    <div class="note" id="srcNote"></div>
+  </div>
+
+
+  <footer>For research/analysis only — not investment advice. Figures are as filed by companies with the exchanges; verify against official NSE filings before acting.</footer>
+</div>
+<div id="tipbox"></div>
+
+
+<script>
+"use strict";
+/* ================= CONFIG ================= */
+const POPULAR = ["TCS","RELIANCE","HDFCBANK","INFY","ICICIBANK","ITC","LT","TATAMOTORS","SUNPHARMA","BHARTIARTL"];
+const ROUTES = [
+  {name:"cors-workers",   wrap:u=>"https://test.cors.workers.dev/?"+u},
+  {name:"cors.sh",        wrap:u=>"https://proxy.cors.sh/"+u},
+  {name:"jina",           wrap:u=>"https://r.jina.ai/"+u, textJson:true},
+  {name:"allorigins-raw", wrap:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)},
+  {name:"codetabs",       wrap:u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)},
+  {name:"allorigins-get", wrap:u=>"https://api.allorigins.win/get?url="+encodeURIComponent(u), unwrap:j=>{ if(j&&typeof j.contents==="string") return JSON.parse(j.contents); throw new Error("bad wrapper"); }},
+  {name:"direct",         wrap:u=>u}
+];
+let goodProxy = null;
+function looseJson(txt){ // extract JSON even if the relay wrapped it in text
+  try{ return JSON.parse(txt); }
+  catch(e){
+    const a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+    if(a>=0 && b>a) return JSON.parse(txt.slice(a, b+1));
+    throw new Error("not JSON");
+  }
+}
+
+
+const IS_TYPES = ["TotalRevenue","CostOfRevenue","GrossProfit","OperatingExpense","OperatingIncome","EBITDA","EBIT","ReconciledDepreciation","InterestExpense","PretaxIncome","TaxProvision","NetIncome","BasicEPS","DilutedEPS"];
+const BS_TYPES = ["TotalAssets","CurrentAssets","CashAndCashEquivalents","AccountsReceivable","Inventory","NetPPE","CurrentLiabilities","TotalLiabilitiesNetMinorityInterest","TotalDebt","LongTermDebt","StockholdersEquity","RetainedEarnings","WorkingCapital","InvestedCapital"];
+const CF_TYPES = ["OperatingCashFlow","InvestingCashFlow","FinancingCashFlow","CapitalExpenditure","FreeCashFlow","CashDividendsPaid","RepurchaseOfCapitalStock","EndCashPosition"];
+const SH_TYPES = ["BasicAverageShares","DilutedAverageShares","ShareIssued"];
+const sharesOf = y => g("BasicAverageShares",y) || g("DilutedAverageShares",y) || g("ShareIssued",y); // fallback chain — many companies lack avg-share data
+
+
+const CR = 1e7; // 1 crore
+let DATA = null; // holds parsed dataset for export
+let LASTPRICE = null; // last fetched price payload (for re-render on language switch)
+let LASTWIKI = null; // company profile text (for the PDF report)
+let charts = [];
+
+
+/* ================= FETCH LAYER ================= */
+async function pfetch(url){
+  const order = goodProxy !== null ? [goodProxy, ...ROUTES.map((_,i)=>i).filter(i=>i!==goodProxy)] : ROUTES.map((_,i)=>i);
+  const fails = [];
+  for (const i of order){
+    const R = ROUTES[i];
+    try{
+      const ctl = new AbortController();
+      const t = setTimeout(()=>ctl.abort(new DOMException("timeout","AbortError")), 12000);
+      const r = await fetch(R.wrap(url), {signal: ctl.signal});
+      clearTimeout(t);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const txt = await r.text();
+      if(!txt || txt.length < 5) throw new Error("empty response");
+      let j = looseJson(txt);
+      if(R.unwrap) j = R.unwrap(j);
+      goodProxy = i;
+      return j;
+    }catch(e){ fails.push(R.name+": "+((e&&e.message)||String(e))); }
+  }
+  const allBlocked = fails.every(f=>/timeout|abort|Failed to fetch|NetworkError/i.test(f));
+  throw new Error((allBlocked
+    ? "Every data route was blocked before responding — this is typically a company firewall/VPN on office laptops. Try a personal device, home network, or mobile hotspot. "
+    : "") + "Details → " + fails.join("  |  "));
+}
+
+
+function tsURL(sym, types){
+  const now = Math.floor(Date.now()/1000);
+  const from = now - 6*365*86400; // 6y window to capture 5 fiscal years
+  const t = types.map(x=>"annual"+x).join(",");
+  return `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${sym}?type=${t}&period1=${from}&period2=${now}&merge=false&padTimeSeries=false`;
+}
+
+
+async function fetchFundamentals(sym){
+  const groups = [IS_TYPES, BS_TYPES, [...CF_TYPES, ...SH_TYPES]];
+  const results = await Promise.all(groups.map(g => pfetch(tsURL(sym, g))));
+  const store = {}; // type -> {date: value}
+  const dates = new Set();
+  for (const res of results){
+    const arr = res && res.timeseries && res.timeseries.result;
+    if(!arr) continue;
+    for (const item of arr){
+      const type = item.meta && item.meta.type && item.meta.type[0];
+      if(!type || !item[type]) continue;
+      const key = type.replace(/^annual/,"");
+      store[key] = store[key] || {};
+      for (const pt of item[type]){
+        if(!pt || pt.reportedValue == null) continue;
+        store[key][pt.asOfDate] = pt.reportedValue.raw;
+        dates.add(pt.asOfDate);
+      }
+    }
+  }
+  const years = [...dates].sort().slice(-5); // last 5 fiscal years
+  return {store, years};
+}
+
+
+async function fetchPrice(sym){
+  const j = await pfetch(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?range=5y&interval=1mo`);
+  const r = j.chart && j.chart.result && j.chart.result[0];
+  if(!r) throw new Error("no price data");
+  return {
+    meta: r.meta,
+    ts: r.timestamp || [],
+    close: (r.indicators && r.indicators.quote && r.indicators.quote[0] && r.indicators.quote[0].close) || []
+  };
+}
+
+
+async function searchSymbols(q){
+  try{
+    const j = await pfetch(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0`);
+    return (j.quotes||[]).filter(x=>x.exchange==="NSI" && x.symbol && x.symbol.endsWith(".NS"));
+  }catch(e){ return []; }
+}
+
+
+/* ================= LANGUAGE ================= */
+let lang = "en";
+const T2 = (en,hi) => lang==="en" ? en : hi;
+const I18N = {
+en:{ title:"NSE Company Financial Analyzer", sub:"Enter an NSE trade code / symbol → pull up to 5 years of posted financials in a structured, analysis-ready format",
+ guide:"Beginner's Guide", langBtn:"हिंदी", analyze:"Analyze", ph:"Enter NSE symbol or company name — e.g. TCS, RELIANCE, HDFCBANK…",
+ stat:"Financial Statements", statNote:"(₹ Crore, consolidated where available · fiscal year ending March)", exp:"⬇ Export to Excel",
+ tab_ov:"Overview & Verdict", tab_ch:"Charts", tab_pl:"Profit & Loss", tab_bs:"Balance Sheet", tab_cf:"Cash Flow", tab_rt:"Ratios",
+ cards:["Market Cap","P/E (FY EPS)","P/B","EV / EBITDA","Revenue CAGR","PAT CAGR","ROE (latest)","Debt/Equity","52-wk High / Low"],
+ pxnote:"last closing price (delayed feed) as on ", indavg:"Industry avg*",
+ indnote:"*Industry average = typical level for this sector in India — approximate, for orientation only, not an official statistic.",
+ s_about:"🏢 About the Company", s_ind:"🌐 Industry Overview", s_out:"📈 Outlook & Future Growth",
+ s_books:"⚖️ Reading the Books — Positives & Negatives", s_val:"💰 Valuation — Is the Price Right?",
+ strengths:"✔ Strengths", watch:"✘ Watch-outs", nostr:"No standout strengths flagged by the screen.", noneg:"No major red flags flagged by the screen.",
+ under:"UNDERVALUED", fairv:"FAIRLY VALUED", over:"OVERVALUED",
+ rec1:"This company's own record: over the last ", rec2:" fiscal years revenue compounded at ", rec3:"/yr and net profit at ", rec4:"/yr. Absent a structural change, this compounding rate plus the industry trend above are the most honest anchors for future growth.",
+ empty_note:"Rows hidden — this company does not report these line items in this format:", empty_bank:"This is normal for banks / NBFCs / insurers, which follow a different accounting format (their 'raw material' is money itself).",
+ s_ver:"🔍 Data Verification", ver_note:"These are automatic cross-checks of the filed numbers against standard accounting identities. For final confirmation, open the official NSE filing links at the top — no third-party tool can certify figures.", ver_cover:"Data coverage: ", ver_of:" of ", ver_items:" expected line items reported.",
+ gtitle:"Beginner's guide — what these terms mean & how to use them" },
+hi:{ title:"NSE कंपनी वित्तीय विश्लेषक", sub:"NSE का सिंबल डालें → पिछले 5 साल के नतीजे आसान, विश्लेषण-योग्य रूप में देखें",
+ guide:"शुरुआती गाइड", langBtn:"English", analyze:"विश्लेषण करें", ph:"NSE सिंबल या कंपनी का नाम लिखें — जैसे TCS, RELIANCE, HDFCBANK…",
+ stat:"वित्तीय विवरण", statNote:"(₹ करोड़ में · मार्च में समाप्त वित्त-वर्ष)", exp:"⬇ एक्सेल में निकालें",
+ tab_ov:"सार और राय", tab_ch:"चार्ट", tab_pl:"लाभ-हानि (P&L)", tab_bs:"बैलेंस शीट", tab_cf:"नकदी प्रवाह", tab_rt:"अनुपात (Ratios)",
+ cards:["बाज़ार पूंजी","P/E","P/B","EV / EBITDA","आय वृद्धि (CAGR)","मुनाफ़ा वृद्धि (CAGR)","ROE (पिछला वित्त-वर्ष)","कर्ज़ / इक्विटी","52-हफ्ते ऊँच / नीच"],
+ pxnote:"आख़िरी बंद भाव (थोड़ी देरी वाला फ़ीड), तारीख़ ", indavg:"इंडस्ट्री औसत*",
+ indnote:"*इंडस्ट्री औसत = भारत में इस सेक्टर का आम स्तर — अनुमानित, सिर्फ तुलना के लिए।",
+ s_about:"🏢 कंपनी के बारे में", s_ind:"🌐 इंडस्ट्री की झलक", s_out:"📈 आगे की संभावनाएँ",
+ s_books:"⚖️ खातों की पड़ताल — अच्छी बातें और चिंताएँ", s_val:"💰 मूल्यांकन — भाव सही है या नहीं?",
+ strengths:"✔ मज़बूत पक्ष", watch:"✘ ध्यान देने योग्य", nostr:"कोई खास मज़बूती नहीं दिखी।", noneg:"कोई बड़ी चिंता नहीं दिखी।",
+ under:"सस्ता (UNDERVALUED)", fairv:"उचित भाव", over:"महंगा (OVERVALUED)",
+ rec1:"कंपनी का अपना रिकॉर्ड: पिछले ", rec2:" सालों में आय ", rec3:"/साल और शुद्ध मुनाफ़ा ", rec4:"/साल की रफ़्तार से बढ़ा। कोई बड़ा बदलाव न हो तो यही रफ़्तार और ऊपर बताया इंडस्ट्री रुझान भविष्य के सबसे ईमानदार संकेत हैं।",
+ empty_note:"ये पंक्तियाँ छिपाई गईं — कंपनी इन्हें इस रूप में रिपोर्ट नहीं करती:", empty_bank:"बैंक / NBFC / बीमा कंपनियों के लिए यह सामान्य है — उनका खाता-प्रारूप अलग होता है (उनका 'कच्चा माल' खुद पैसा है)।",
+ s_ver:"🔍 आँकड़ों की जाँच", ver_note:"ये दाख़िल आँकड़ों की मानक लेखा-पहचानों से अपने-आप की गई जाँचें हैं। अंतिम पुष्टि के लिए ऊपर दिए आधिकारिक NSE लिंक खोलें — कोई भी बाहरी टूल आँकड़ों को प्रमाणित नहीं कर सकता।", ver_cover:"डेटा कवरेज: ", ver_of:" में से ", ver_items:" अपेक्षित मदें रिपोर्ट हुईं।",
+ gtitle:"शुरुआती गाइड — इन शब्दों का मतलब और इस्तेमाल" }
+};
+const tr = k => I18N[lang][k];
+
+
+/* ================= INDUSTRY AVERAGES (approx, India) ================= */
+const BENCH = [
+ {re:/information technology|it services|software/i, v:{EBITDAMargin:.24,OperatingMargin:.20,NetMargin:.16,ROE:.25,ROA:.15,ROCE:.30,DebtEquity:.1,CurrentRatio:2.2,InterestCoverage:25,AssetTurnover:1.1,FCFMargin:.16,CFOtoPAT:1.0,Payout:.6}},
+ {re:/\bbank/i, v:{NetMargin:.20,ROE:.14,ROA:.011,CFOtoPAT:null,Payout:.2}},
+ {re:/credit|nbfc|financial|capital market/i, v:{NetMargin:.20,ROE:.15,ROA:.02,DebtEquity:4.0,Payout:.2}},
+ {re:/drug|pharma|healthcare/i, v:{GrossMargin:.62,EBITDAMargin:.22,OperatingMargin:.17,NetMargin:.15,ROE:.17,ROCE:.18,DebtEquity:.2,CurrentRatio:2.0,AssetTurnover:.8,FCFMargin:.10,CFOtoPAT:.9,Payout:.3}},
+ {re:/auto|vehicle|tyre|components/i, v:{EBITDAMargin:.13,OperatingMargin:.08,NetMargin:.07,ROE:.16,ROCE:.18,DebtEquity:.4,CurrentRatio:1.1,AssetTurnover:1.3,FCFMargin:.05,CFOtoPAT:1.2,Payout:.25}},
+ {re:/consumer defensive|fmcg|packaged|beverages|household|personal|food/i, v:{GrossMargin:.50,EBITDAMargin:.22,OperatingMargin:.19,NetMargin:.15,ROE:.30,ROCE:.35,DebtEquity:.1,CurrentRatio:1.5,AssetTurnover:1.5,FCFMargin:.12,CFOtoPAT:1.0,Payout:.7}},
+ {re:/oil|gas|refin|petroleum|energy/i, v:{EBITDAMargin:.12,OperatingMargin:.08,NetMargin:.06,ROE:.13,ROCE:.12,DebtEquity:.6,CurrentRatio:1.0,AssetTurnover:1.5,CFOtoPAT:1.3,Payout:.35}},
+ {re:/telecom/i, v:{EBITDAMargin:.50,OperatingMargin:.20,NetMargin:.08,ROE:.12,DebtEquity:2.0,CurrentRatio:.6,CFOtoPAT:2.5,Payout:.2}},
+ {re:/steel|metal|mining|aluminium/i, v:{EBITDAMargin:.18,OperatingMargin:.12,NetMargin:.09,ROE:.12,ROCE:.13,DebtEquity:.8,CurrentRatio:1.2,CFOtoPAT:1.4,Payout:.2}},
+ {re:/chemical/i, v:{EBITDAMargin:.18,OperatingMargin:.13,NetMargin:.11,ROE:.15,ROCE:.17,DebtEquity:.3,CurrentRatio:1.6,CFOtoPAT:.9,Payout:.25}},
+ {re:/cement|building material/i, v:{EBITDAMargin:.17,OperatingMargin:.11,NetMargin:.09,ROE:.12,ROCE:.13,DebtEquity:.3,CurrentRatio:1.1,CFOtoPAT:1.3,Payout:.25}},
+ {re:/utilit|power|electric|renewab/i, v:{EBITDAMargin:.35,OperatingMargin:.25,NetMargin:.12,ROE:.12,ROCE:.10,DebtEquity:1.5,CurrentRatio:.9,InterestCoverage:3,CFOtoPAT:1.8,Payout:.3}},
+ {re:/engineering|construction|infrastructure|industrial|capital goods/i, v:{EBITDAMargin:.12,OperatingMargin:.09,NetMargin:.06,ROE:.15,ROCE:.18,DebtEquity:.5,CurrentRatio:1.2,CFOtoPAT:.8,Payout:.25}},
+ {re:/retail|apparel|jewell?er/i, v:{GrossMargin:.30,EBITDAMargin:.08,OperatingMargin:.06,NetMargin:.04,ROE:.18,ROCE:.16,DebtEquity:.4,CurrentRatio:1.3,AssetTurnover:2.5,CFOtoPAT:1.1,Payout:.2}},
+ {re:/real estate|realty/i, v:{EBITDAMargin:.30,OperatingMargin:.25,NetMargin:.15,ROE:.10,DebtEquity:.5,CurrentRatio:1.5,CFOtoPAT:.7,Payout:.15}}
+];
+const BENCH_DEFAULT = {EBITDAMargin:.18,OperatingMargin:.14,NetMargin:.10,ROE:.15,ROA:.07,ROCE:.15,DebtEquity:.5,CurrentRatio:1.4,InterestCoverage:6,AssetTurnover:.9,FCFMargin:.07,CFOtoPAT:.9,Payout:.3};
+function benchFor(){
+  const key = DATA && DATA.si ? (DATA.si.industry||"")+" "+(DATA.si.sector||"") : "";
+  for(const b of BENCH) if(b.re.test(key)) return b.v;
+  return BENCH_DEFAULT;
+}
+
+
+/* ================= BEGINNER'S GUIDE ================= */
+const GUIDE = {
+en:[
+ {t:"Revenue (Sales / Topline)", d:"Total money earned by selling goods or services in a year. Example: if TCS bills clients ₹2.5 lakh crore, that's its revenue.", h:"Growing revenue = growing business. Compare growth % with rivals and inflation."},
+ {t:"Net Profit / PAT (Bottomline)", d:"What's left after ALL expenses, interest and tax. Example: revenue ₹100, total costs ₹85 → PAT ₹15.", h:"Steadily rising PAT is the single most important health sign."},
+ {t:"EBITDA", d:"Profit before interest, tax and depreciation — the raw earning power of operations.", h:"Use to compare companies with different debt levels or asset age."},
+ {t:"EPS (Earnings Per Share)", d:"PAT divided by number of shares. Example: PAT ₹1,000 Cr ÷ 100 Cr shares = EPS ₹10.", h:"EPS growing slower than PAT means new shares are diluting you."},
+ {t:"Balance Sheet", d:"A photo of what the company OWNS (assets) vs what it OWES (liabilities) on 31 March. Owner's share = equity/net worth.", h:"Assets should grow funded by profits, not just by borrowing."},
+ {t:"Free Cash Flow (FCF)", d:"Cash from operations minus machine/plant spending. The cash truly free for dividends, buybacks, debt repayment.", h:"Profit is opinion, cash is fact — companies with consistent FCF rarely go bust."},
+ {t:"Market Cap", d:"Share price × total shares = price of buying the whole company. Example: ₹2,000 × 100 Cr shares = ₹2 lakh Cr.", h:"Compare market cap with profit (that's what P/E does)."},
+ {t:"P/E Ratio", d:"Price ÷ EPS = how many years of current profit you pay upfront. Example: share ₹2,000, EPS ₹100 → P/E 20.", h:"Compare with the company's OWN 5-yr average and its industry. High P/E needs high growth to justify."},
+ {t:"P/B Ratio", d:"Price ÷ book value per share (net worth per share).", h:"Most useful for banks/lenders: P/B under 1 with decent ROE can mean bargain; over 4-5 means high expectations."},
+ {t:"EV/EBITDA", d:"Company value including debt ÷ EBITDA — like P/E but debt-adjusted.", h:"Better than P/E for heavy-debt sectors (telecom, metals, cement). Under ~8 is usually cheap, over ~20 expensive."},
+ {t:"ROE (Return on Equity)", d:"PAT ÷ shareholders' money. Example: net worth ₹100, profit ₹18 → ROE 18%.", h:"Above 15% = good compounding machine; below 10% = money grows slower than an FD after risk."},
+ {t:"ROCE", d:"Operating profit ÷ ALL capital used (own + borrowed).", h:"Should beat ~12% (cost of capital in India). High ROCE + low debt is the quality-stock signature."},
+ {t:"Debt / Equity", d:"Borrowed money vs owners' money. Example: debt ₹50, equity ₹100 → 0.5x.", h:"Under 0.5 comfortable; above 1.5-2 risky (except banks/NBFCs where borrowing IS the business)."},
+ {t:"Current Ratio", d:"Short-term assets ÷ short-term bills due within a year.", h:"Above 1 means it can pay its bills; below 1 deserves a closer look."},
+ {t:"Interest Coverage", d:"Operating profit ÷ interest cost. Example: EBIT ₹90, interest ₹10 → 9x.", h:"Below 3x means profits barely cover interest — vulnerable in a downturn."},
+ {t:"CFO/PAT (Cash Conversion)", d:"Operating cash flow vs reported profit.", h:"Near or above 1 = honest, cash-backed profits. Persistently below 0.7 = profits stuck in receivables — a classic red flag."},
+ {t:"CAGR", d:"Average yearly growth rate over a period. Example: ₹100 → ₹200 in 5 years = ~15% CAGR.", h:"Use 3-5 yr CAGR, not one great year, to judge growth."}
+],
+hi:[
+ {t:"आय / रेवेन्यू (टॉपलाइन)", d:"साल भर में माल या सेवा बेचकर कमाया कुल पैसा। जैसे: TCS ग्राहकों से ₹2.5 लाख करोड़ वसूले, तो यही उसकी आय है।", h:"बढ़ती आय = बढ़ता धंधा। वृद्धि % की तुलना प्रतिद्वंद्वियों और महँगाई से करें।"},
+ {t:"शुद्ध मुनाफ़ा / PAT (बॉटमलाइन)", d:"सारे खर्च, ब्याज और टैक्स चुकाने के बाद बचा पैसा। जैसे: आय ₹100, कुल खर्च ₹85 → मुनाफ़ा ₹15।", h:"लगातार बढ़ता मुनाफ़ा सेहत की सबसे बड़ी निशानी है।"},
+ {t:"EBITDA", d:"ब्याज, टैक्स और घिसाई से पहले का मुनाफ़ा — धंधे की असली कमाने की ताक़त।", h:"अलग-अलग कर्ज़ वाली कंपनियों की तुलना के लिए उपयोगी।"},
+ {t:"EPS (प्रति शेयर कमाई)", d:"मुनाफ़ा ÷ शेयरों की संख्या। जैसे: ₹1,000 करोड़ मुनाफ़ा ÷ 100 करोड़ शेयर = EPS ₹10।", h:"अगर EPS मुनाफ़े से धीमे बढ़े तो नए शेयर आपका हिस्सा घटा रहे हैं।"},
+ {t:"बैलेंस शीट", d:"31 मार्च को कंपनी के पास क्या है (संपत्ति) बनाम किस पर कितना बकाया है (देनदारी) — इसकी तस्वीर। मालिकों का हिस्सा = नेट वर्थ।", h:"संपत्ति मुनाफ़े से बढ़े तो अच्छा, सिर्फ कर्ज़ से बढ़े तो सावधान।"},
+ {t:"मुक्त नकदी (FCF)", d:"कामकाज से आई नकदी में से मशीन-प्लांट का खर्च घटाने पर बची रकम — यही असली बचत है।", h:"मुनाफ़ा राय है, नकदी हक़ीक़त। लगातार FCF वाली कंपनियाँ शायद ही डूबती हैं।"},
+ {t:"बाज़ार पूंजी (मार्केट कैप)", d:"शेयर भाव × कुल शेयर = पूरी कंपनी खरीदने की कीमत। जैसे: ₹2,000 × 100 करोड़ शेयर = ₹2 लाख करोड़।", h:"मार्केट कैप की तुलना मुनाफ़े से करें (यही P/E करता है)।"},
+ {t:"P/E अनुपात", d:"भाव ÷ EPS = आज के मुनाफ़े के कितने साल आप पहले ही चुका रहे हैं। जैसे: भाव ₹2,000, EPS ₹100 → P/E 20।", h:"कंपनी के अपने 5-साल औसत और इंडस्ट्री से तुलना करें। ऊँचा P/E तभी जायज़ जब ग्रोथ ऊँची हो।"},
+ {t:"P/B अनुपात", d:"भाव ÷ प्रति शेयर बही-मूल्य (नेट वर्थ)।", h:"बैंकों के लिए सबसे उपयोगी: P/B 1 से नीचे + ठीक-ठाक ROE = सस्ता हो सकता है; 4-5 से ऊपर = बड़ी उम्मीदें।"},
+ {t:"EV/EBITDA", d:"कर्ज़ समेत कंपनी की कीमत ÷ EBITDA — P/E जैसा पर कर्ज़ को भी गिनता है।", h:"भारी कर्ज़ वाले सेक्टर (टेलीकॉम, मेटल, सीमेंट) में P/E से बेहतर। ~8 से नीचे सस्ता, ~20 से ऊपर महँगा।"},
+ {t:"ROE (इक्विटी पर रिटर्न)", d:"मुनाफ़ा ÷ शेयरधारकों का पैसा। जैसे: नेट वर्थ ₹100, मुनाफ़ा ₹18 → ROE 18%।", h:"15% से ऊपर = पैसा तेज़ी से बढ़ाने वाली मशीन; 10% से नीचे = जोखिम के हिसाब से FD से भी सुस्त।"},
+ {t:"ROCE", d:"परिचालन मुनाफ़ा ÷ कुल लगाई पूंजी (अपनी + उधार)।", h:"~12% (पूंजी की लागत) से ऊपर होना चाहिए। ऊँचा ROCE + कम कर्ज़ = क्वालिटी शेयर की पहचान।"},
+ {t:"कर्ज़ / इक्विटी", d:"उधार का पैसा बनाम मालिकों का पैसा। जैसे: कर्ज़ ₹50, इक्विटी ₹100 → 0.5x।", h:"0.5 से नीचे आराम; 1.5-2 से ऊपर जोखिम (बैंक/NBFC छोड़कर, वहाँ उधार ही धंधा है)।"},
+ {t:"चालू अनुपात", d:"एक साल में काम आने वाली संपत्ति ÷ एक साल में चुकाने वाला बकाया।", h:"1 से ऊपर = बिल चुका सकती है; 1 से नीचे = ग़ौर से देखें।"},
+ {t:"ब्याज कवरेज", d:"परिचालन मुनाफ़ा ÷ ब्याज खर्च। जैसे: EBIT ₹90, ब्याज ₹10 → 9x।", h:"3x से नीचे मतलब मुनाफ़ा बस ब्याज भरने लायक — मंदी में खतरा।"},
+ {t:"नकदी/मुनाफ़ा (CFO/PAT)", d:"कामकाज से आई असल नकदी बनाम काग़ज़ी मुनाफ़ा।", h:"1 के आसपास या ऊपर = पक्का मुनाफ़ा। लगातार 0.7 से नीचे = मुनाफ़ा वसूली में फँसा है — बड़ी चेतावनी।"},
+ {t:"CAGR", d:"किसी अवधि की औसत सालाना बढ़त। जैसे: 5 साल में ₹100 → ₹200 = लगभग 15% CAGR।", h:"किसी एक अच्छे साल से नहीं, 3-5 साल के CAGR से ग्रोथ आँकें।"}
+]};
+
+
+/* ================= HELPERS ================= */
+const g = (k,y) => (DATA.store[k] && DATA.store[k][y] != null) ? DATA.store[k][y] : null;
+const fy = d => { const [y,m] = d.split("-"); return (m>="04") ? "FY"+(+y+1) : "FY"+y; }; // Mar-2024 end => FY24 label as FY2024
+const fyLbl = d => { const [y,m] = d.split("-"); const fyv = (m>="04") ? (+y+1) : +y; return "FY"+String(fyv).slice(2)+" ("+d.slice(0,7)+")"; };
+function fmtCr(v){
+  if(v==null) return "—";
+  const cr = v/CR;
+  const s = Math.abs(cr) >= 100 ? cr.toLocaleString("en-IN",{maximumFractionDigits:0}) : cr.toLocaleString("en-IN",{maximumFractionDigits:1});
+  return s;
+}
+function fmtN(v,d=1){ return v==null ? "—" : v.toLocaleString("en-IN",{maximumFractionDigits:d}); }
+function fmtPct(v){ return v==null||!isFinite(v) ? "—" : (v*100).toFixed(1)+"%"; }
+function fmtX(v){ return v==null||!isFinite(v) ? "—" : v.toFixed(2)+"x"; }
+function cagr(a,b,n){ if(a==null||b==null||a<=0||b<=0||n<=0) return null; return Math.pow(b/a,1/n)-1; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+const fyNum = d => { const [a,m]=d.split("-"); return (m>="04") ? +a+1 : +a; };
+// growth computed strictly between the FIRST and LAST years where the item is actually reported
+function seriesFL(key){
+  const pts = DATA.years.map(y=>({y, v:g(key,y)})).filter(p=>p.v!=null);
+  if(pts.length<2) return null;
+  const a=pts[0], b=pts[pts.length-1], n=fyNum(b.y)-fyNum(a.y);
+  return (n>0) ? {a, b, n} : null;
+}
+function cagrK(key){ const s=seriesFL(key); return s ? {v:cagr(s.a.v,s.b.v,s.n), n:s.n} : {v:null, n:DATA.years.length-1}; }
+
+
+/* ---- FIXED FORMULAS: single source of truth for every computed figure ---- */
+const FORMULA = {
+  GrossMargin:"Gross Profit ÷ Revenue", EBITDAMargin:"EBITDA ÷ Revenue", OperatingMargin:"Operating Profit ÷ Revenue",
+  NetMargin:"PAT ÷ Revenue", ROE:"PAT ÷ Shareholders' Equity", ROA:"PAT ÷ Total Assets",
+  ROCE:"EBIT ÷ (Total Assets − Current Liabilities)", DebtEquity:"Total Debt ÷ Shareholders' Equity",
+  CurrentRatio:"Current Assets ÷ Current Liabilities", InterestCoverage:"EBIT ÷ Interest Expense",
+  AssetTurnover:"Revenue ÷ Total Assets", FCFMargin:"FCF ÷ Revenue", CFOtoPAT:"CFO ÷ PAT",
+  Payout:"|Dividends Paid| ÷ PAT", BasicEPS:"PAT ÷ Weighted Avg Shares (as filed)",
+  NetDebt:"Total Debt − Cash & Equivalents", WorkingCapital:"Current Assets − Current Liabilities"
+};
+const METHODOLOGY = [
+  ["Market Cap","Last closing price × Basic weighted avg shares"],
+  ["P/E","Last closing price ÷ latest FY Basic EPS"],
+  ["P/B","Last closing price ÷ (Shareholders' Equity ÷ shares)"],
+  ["EV/EBITDA","(Market Cap + Total Debt − Cash) ÷ latest FY EBITDA"],
+  ["CAGR","(End ÷ Start)^(1/years) − 1, between first & last reported years"],
+  ["Historical P/E fair value","Median of {median FY price ÷ that FY's EPS} across available years × latest EPS"],
+  ["DCF fair value (fixed)","Base = latest annual FCF; growth = FCF CAGR (fallback PAT CAGR), clamped 2%–18%; 5-year horizon; terminal growth 4%; discount rate 12%; ÷ shares"],
+  ["Graham number","√(22.5 × EPS × Book value per share)"],
+  ["Blended fair value","50% Historical P/E + 35% DCF + 15% Graham (renormalised if a method is unavailable)"]
+];
+
+
+/* ================= TABLE BUILDERS ================= */
+function buildTable(rows, years, unit, bench){
+  const li = lang==="en" ? 0 : 1;
+  let h = "<table><thead><tr><th>"+ (unit||"₹ Cr") +"</th>";
+  years.forEach(y=> h += "<th>"+fyLbl(y)+"</th>");
+  if(bench) h += "<th>"+tr("indavg")+"</th>";
+  h += "</tr></thead><tbody>";
+  const missing = [];
+  for(const r of rows){
+    const cols = years.length+1+(bench?1:0);
+    if(r.sec){ h += `<tr class="sec"><td colspan="${cols}">${r.sec[li]||r.sec[0]}</td></tr>`; continue; }
+    const vals = years.map(y=>r.get(y));
+    if(vals.every(v=>v==null)){ missing.push(r.l[li]||r.l[0]); continue; } // hide rows the company doesn't report
+    const meaning = r.i ? (r.i[li]||r.i[0]) : "";
+    const formula = (r.key && FORMULA[r.key]) ? FORMULA[r.key] : "";
+    const info = meaning ? ` <span class="ibtn" tabindex="0" data-term="${esc(r.l[li]||r.l[0])}" data-tip="${esc(meaning)}" data-f="${esc(formula)}">i</span>` : "";
+    h += "<tr><td>"+(r.l[li]||r.l[0])+info+"</td>";
+    vals.forEach(v=>{
+      const txt = r.fmt ? r.fmt(v) : fmtCr(v);
+      const cls = (typeof v === "number" && v < 0) ? ' class="neg"' : "";
+      h += `<td${cls}>${txt}</td>`;
+    });
+    if(bench){
+      const bv = bench[r.key];
+      h += "<td style='color:var(--muted)'>"+(bv==null ? "—" : (r.fmt ? r.fmt(bv) : fmtCr(bv)))+"</td>";
+    }
+    h += "</tr>";
+  }
+  buildTable.missing = missing;
+  return h + "</tbody></table>";
+}
+
+
+function plRows(){
+  return [
+    {l:["Revenue (Total Income)","आय (कुल बिक्री)"], i:["Money earned from selling goods/services during the year.","साल भर में माल/सेवाएँ बेचकर कमाया गया पैसा।"], get:y=>g("TotalRevenue",y), key:"TotalRevenue"},
+    {l:["Revenue growth YoY","आय वृद्धि (सालाना)"], i:["How much revenue grew vs the previous year.","पिछले साल के मुकाबले आय कितनी बढ़ी।"], get:y=>{const i=DATA.years.indexOf(y); if(i<1)return null; const a=g("TotalRevenue",DATA.years[i-1]), b=g("TotalRevenue",y); return (a&&b)? b/a-1 : null;}, fmt:fmtPct},
+    {l:["Cost of Revenue","बिक्री की लागत"], i:["Direct cost of making/delivering what was sold.","जो बेचा गया उसे बनाने/पहुँचाने का सीधा खर्च।"], get:y=>g("CostOfRevenue",y), key:"CostOfRevenue"},
+    {l:["Gross Profit","सकल लाभ"], i:["Revenue minus direct costs.","आय में से सीधा खर्च घटाने पर बचा पैसा।"], get:y=>g("GrossProfit",y), key:"GrossProfit"},
+    {l:["Operating Expenses","परिचालन खर्च"], i:["Running costs: salaries, rent, marketing, admin.","तनख्वाह, किराया, मार्केटिंग जैसे रोज़मर्रा के खर्च।"], get:y=>g("OperatingExpense",y), key:"OperatingExpense"},
+    {l:["Operating Profit","परिचालन लाभ"], i:["Profit from the core business, before interest & tax.","मुख्य धंधे से मुनाफ़ा — ब्याज और टैक्स से पहले।"], get:y=>g("OperatingIncome",y), key:"OperatingIncome"},
+    {l:["EBITDA","EBITDA"], i:["Profit before interest, tax & depreciation — raw earning power.","ब्याज, टैक्स, घिसाई से पहले का मुनाफ़ा — कमाने की असली ताक़त।"], get:y=>g("EBITDA",y), key:"EBITDA"},
+    {l:["Depreciation & Amortisation","घिसाई (डेप्रिसिएशन)"], i:["Yearly charge for wear & tear of machines/assets.","मशीन-संपत्ति की घिसाई का सालाना खर्च।"], get:y=>g("ReconciledDepreciation",y), key:"ReconciledDepreciation"},
+    {l:["EBIT","EBIT"], i:["Profit before interest and tax.","ब्याज और टैक्स से पहले का मुनाफ़ा।"], get:y=>g("EBIT",y), key:"EBIT"},
+    {l:["Interest / Finance Cost","ब्याज खर्च"], i:["Interest paid on borrowings.","लिए गए कर्ज़ पर चुकाया ब्याज।"], get:y=>g("InterestExpense",y), key:"InterestExpense"},
+    {l:["Profit Before Tax","कर-पूर्व लाभ"], i:["Profit left before paying income tax.","टैक्स चुकाने से पहले का मुनाफ़ा।"], get:y=>g("PretaxIncome",y), key:"PretaxIncome"},
+    {l:["Tax","टैक्स"], i:["Income tax paid to the government.","सरकार को चुकाया इनकम टैक्स।"], get:y=>g("TaxProvision",y), key:"TaxProvision"},
+    {l:["Net Profit (PAT)","शुद्ध मुनाफ़ा (PAT)"], i:["Final profit left for shareholders after everything.","सब खर्च के बाद शेयरधारकों के लिए बचा मुनाफ़ा।"], get:y=>g("NetIncome",y), key:"NetIncome"},
+    {l:["PAT growth YoY","मुनाफ़ा वृद्धि (सालाना)"], i:["How much net profit grew vs last year.","पिछले साल के मुकाबले मुनाफ़ा कितना बढ़ा।"], get:y=>{const i=DATA.years.indexOf(y); if(i<1)return null; const a=g("NetIncome",DATA.years[i-1]), b=g("NetIncome",y); return (a&&b&&a>0)? b/a-1 : null;}, fmt:fmtPct},
+    {l:["EPS – Basic (₹)","प्रति शेयर कमाई (EPS ₹)"], i:["Profit earned on each single share.","हर एक शेयर पर हुई कमाई।"], get:y=>g("BasicEPS",y), fmt:v=>fmtN(v,2), key:"BasicEPS"},
+    {l:["EPS – Diluted (₹)","EPS – डाइल्यूटेड (₹)"], i:["EPS counting all possible future shares (ESOPs etc.).","भविष्य में बन सकने वाले सभी शेयर गिनकर EPS।"], get:y=>g("DilutedEPS",y), fmt:v=>fmtN(v,2), key:"DilutedEPS"}
+  ];
+}
+function bsRows(){
+  return [
+    {sec:["Assets","संपत्ति"]},
+    {l:["Total Assets","कुल संपत्ति"], i:["Everything the company owns.","कंपनी के पास जो कुछ भी है।"], get:y=>g("TotalAssets",y), key:"TotalAssets"},
+    {l:["Current Assets","चालू संपत्ति"], i:["Assets usable or encashable within a year.","एक साल में काम आने/भुनाने लायक संपत्ति।"], get:y=>g("CurrentAssets",y), key:"CurrentAssets"},
+    {l:["Cash & Equivalents","नकद व समकक्ष"], i:["Money in banks and liquid investments.","बैंक में जमा और तुरंत भुनाने लायक पैसा।"], get:y=>g("CashAndCashEquivalents",y), key:"CashAndCashEquivalents"},
+    {l:["Receivables","बकाया वसूली (देनदार)"], i:["Money customers still owe the company.","ग्राहकों पर बाकी पैसा।"], get:y=>g("AccountsReceivable",y), key:"AccountsReceivable"},
+    {l:["Inventory","माल-सूची (स्टॉक)"], i:["Unsold goods and raw material.","बिना बिका माल और कच्चा माल।"], get:y=>g("Inventory",y), key:"Inventory"},
+    {l:["Net Fixed Assets (PP&E)","शुद्ध स्थायी संपत्ति"], i:["Factories, machines, buildings (after depreciation).","फ़ैक्टरी, मशीन, इमारत (घिसाई घटाकर)।"], get:y=>g("NetPPE",y), key:"NetPPE"},
+    {sec:["Liabilities & Equity","देनदारियाँ और पूंजी"]},
+    {l:["Total Liabilities","कुल देनदारियाँ"], i:["Everything the company owes to others.","कंपनी पर दूसरों का कुल बकाया।"], get:y=>g("TotalLiabilitiesNetMinorityInterest",y), key:"TotalLiabilitiesNetMinorityInterest"},
+    {l:["Current Liabilities","चालू देनदारियाँ"], i:["Bills to be paid within one year.","एक साल के भीतर चुकाने वाला बकाया।"], get:y=>g("CurrentLiabilities",y), key:"CurrentLiabilities"},
+    {l:["Total Debt","कुल कर्ज़"], i:["All borrowed money (loans, bonds).","कुल उधार लिया पैसा (लोन, बॉन्ड)।"], get:y=>g("TotalDebt",y), key:"TotalDebt"},
+    {l:["Long-term Debt","लंबी अवधि का कर्ज़"], i:["Borrowings repayable after more than a year.","एक साल से बाद चुकाने वाला उधार।"], get:y=>g("LongTermDebt",y), key:"LongTermDebt"},
+    {l:["Shareholders' Equity (Net Worth)","शेयरधारकों की पूंजी (नेट वर्थ)"], i:["Owners' money in the business.","मालिकों (शेयरधारकों) का धंधे में लगा पैसा।"], get:y=>g("StockholdersEquity",y), key:"StockholdersEquity"},
+    {l:["Retained Earnings / Reserves","संचित मुनाफ़ा (रिज़र्व)"], i:["Past profits kept inside the business.","पिछले सालों का बचाकर रखा मुनाफ़ा।"], get:y=>g("RetainedEarnings",y), key:"RetainedEarnings"},
+    {sec:["Derived","निकाले गए आँकड़े"]},
+    {l:["Working Capital","कार्यशील पूंजी"], i:["Day-to-day cushion: current assets minus current liabilities.","रोज़मर्रा का सहारा: चालू संपत्ति − चालू देनदारी।"], get:y=>g("WorkingCapital",y) != null ? g("WorkingCapital",y) : ((g("CurrentAssets",y)!=null&&g("CurrentLiabilities",y)!=null)? g("CurrentAssets",y)-g("CurrentLiabilities",y):null), key:"WorkingCapital"},
+    {l:["Invested Capital","निवेशित पूंजी"], i:["Total capital deployed in the business (own + borrowed).","धंधे में लगी कुल पूंजी (अपनी + उधार)।"], get:y=>g("InvestedCapital",y), key:"InvestedCapital"},
+    {l:["Net Debt","शुद्ध कर्ज़"], i:["Debt minus cash — negative means more cash than debt.","कर्ज़ में से नकद घटाया — माइनस मतलब कर्ज़ से ज़्यादा नकद।"], get:y=>{const d=g("TotalDebt",y), c=g("CashAndCashEquivalents",y); return (d!=null&&c!=null)? d-c : null;}, key:"NetDebt"}
+  ];
+}
+function cfRows(){
+  return [
+    {l:["Cash from Operations (CFO)","कामकाज से नकदी (CFO)"], i:["Cash actually generated by the business.","धंधे से असल में आई नकदी।"], get:y=>g("OperatingCashFlow",y), key:"OperatingCashFlow"},
+    {l:["Cash from Investing","निवेश में लगी नकदी"], i:["Cash used for buying assets/investments (usually negative).","मशीन-संपत्ति/निवेश में लगाई नकदी (आम तौर पर माइनस)।"], get:y=>g("InvestingCashFlow",y), key:"InvestingCashFlow"},
+    {l:["Cash from Financing","वित्तपोषण नकदी"], i:["Cash from/to loans, dividends, buybacks.","कर्ज़, डिविडेंड, बायबैक से जुड़ी नकदी।"], get:y=>g("FinancingCashFlow",y), key:"FinancingCashFlow"},
+    {l:["Capital Expenditure","पूंजीगत खर्च (कैपेक्स)"], i:["Spending on machines, plants, expansion.","मशीन, प्लांट, विस्तार पर खर्च।"], get:y=>g("CapitalExpenditure",y), key:"CapitalExpenditure"},
+    {l:["Free Cash Flow (FCF)","मुक्त नकदी (FCF)"], i:["Cash left after running and investing in the business.","सारे ज़रूरी खर्च के बाद बची नकदी।"], get:y=>g("FreeCashFlow",y), key:"FreeCashFlow"},
+    {l:["Dividends Paid","डिविडेंड भुगतान"], i:["Cash paid out to shareholders.","शेयरधारकों को बाँटा गया पैसा।"], get:y=>g("CashDividendsPaid",y), key:"CashDividendsPaid"},
+    {l:["Buybacks","शेयर बायबैक"], i:["Company's own shares bought back from the market.","बाज़ार से वापस खरीदे गए अपने शेयर।"], get:y=>g("RepurchaseOfCapitalStock",y), key:"RepurchaseOfCapitalStock"},
+    {l:["Closing Cash Position","साल के अंत में नकद"], i:["Cash in hand at year end.","साल खत्म होने पर हाथ में नकद।"], get:y=>g("EndCashPosition",y), key:"EndCashPosition"}
+  ];
+}
+function ratioRows(){
+  const R = (num,den) => y => { const a=num(y), b=den(y); return (a!=null&&b!=null&&b!==0)? a/b : null; };
+  const rev = y=>g("TotalRevenue",y), ni=y=>g("NetIncome",y), eq=y=>g("StockholdersEquity",y);
+  return [
+    {sec:["Profitability","मुनाफ़े की क्षमता"]},
+    {l:["Gross Margin","सकल मार्जिन"], i:["Of every ₹100 of sales, money left after direct costs.","हर ₹100 की बिक्री पर सीधा खर्च घटाकर बचा पैसा।"], get:R(y=>g("GrossProfit",y),rev), fmt:fmtPct, key:"GrossMargin"},
+    {l:["EBITDA Margin","EBITDA मार्जिन"], i:["Operating cash-earning power per ₹100 of sales.","हर ₹100 की बिक्री पर धंधे की कमाने की ताक़त।"], get:R(y=>g("EBITDA",y),rev), fmt:fmtPct, key:"EBITDAMargin"},
+    {l:["Operating Margin","परिचालन मार्जिन"], i:["Core business profit per ₹100 of sales.","हर ₹100 की बिक्री पर मुख्य धंधे का मुनाफ़ा।"], get:R(y=>g("OperatingIncome",y),rev), fmt:fmtPct, key:"OperatingMargin"},
+    {l:["Net Margin","शुद्ध मार्जिन"], i:["Final profit per ₹100 of sales.","हर ₹100 की बिक्री पर आख़िरी मुनाफ़ा।"], get:R(ni,rev), fmt:fmtPct, key:"NetMargin"},
+    {sec:["Returns","पूंजी पर कमाई"]},
+    {l:["ROE (PAT / Net Worth)","ROE (मुनाफ़ा/नेट वर्थ)"], i:["Return owners earn on their money; above 15% is good.","मालिकों के पैसे पर सालाना कमाई; 15% से ऊपर अच्छा।"], get:R(ni,eq), fmt:fmtPct, key:"ROE"},
+    {l:["ROA (PAT / Total Assets)","ROA (मुनाफ़ा/कुल संपत्ति)"], i:["Profit squeezed from every rupee of assets.","संपत्ति के हर रुपये से निकला मुनाफ़ा।"], get:R(ni,y=>g("TotalAssets",y)), fmt:fmtPct, key:"ROA"},
+    {l:["ROCE (EBIT / Capital Employed)","ROCE (कुल पूंजी पर कमाई)"], i:["Return on ALL capital used; should beat ~12%.","अपनी+उधार सारी पूंजी पर कमाई; ~12% से ऊपर हो।"], get:y=>{const e=g("EBIT",y),ta=g("TotalAssets",y),cl=g("CurrentLiabilities",y); return (e!=null&&ta!=null&&cl!=null&&(ta-cl)!==0)? e/(ta-cl):null;}, fmt:fmtPct, key:"ROCE"},
+    {sec:["Leverage & Liquidity","कर्ज़ और नकदी की स्थिति"]},
+    {l:["Debt / Equity","कर्ज़ / इक्विटी"], i:["Borrowed money vs owners' money; lower is safer.","उधार बनाम अपना पैसा; कम हो तो सुरक्षित।"], get:R(y=>g("TotalDebt",y),eq), fmt:fmtX, key:"DebtEquity"},
+    {l:["Current Ratio","चालू अनुपात"], i:["Above 1 = enough short-term assets to pay short-term bills.","1 से ऊपर = बिल चुकाने लायक संपत्ति मौजूद।"], get:R(y=>g("CurrentAssets",y),y=>g("CurrentLiabilities",y)), fmt:fmtX, key:"CurrentRatio"},
+    {l:["Interest Coverage","ब्याज कवरेज"], i:["How many times profit covers interest; above 3x comfortable.","मुनाफ़ा ब्याज का कितना गुना है; 3x से ऊपर आराम।"], get:R(y=>g("EBIT",y),y=>g("InterestExpense",y)), fmt:fmtX, key:"InterestCoverage"},
+    {sec:["Efficiency & Cash","कार्यकुशलता और नकदी"]},
+    {l:["Asset Turnover","संपत्ति उपयोग"], i:["Sales generated per rupee of assets.","संपत्ति के हर रुपये पर हुई बिक्री।"], get:R(rev,y=>g("TotalAssets",y)), fmt:fmtX, key:"AssetTurnover"},
+    {l:["FCF Margin","FCF मार्जिन"], i:["Free cash generated per ₹100 of sales.","हर ₹100 की बिक्री पर बची मुक्त नकदी।"], get:R(y=>g("FreeCashFlow",y),rev), fmt:fmtPct, key:"FCFMargin"},
+    {l:["CFO / PAT (earnings quality)","नकदी / मुनाफ़ा (गुणवत्ता)"], i:["Cash flow vs reported profit; near 1 = honest profits.","काग़ज़ी मुनाफ़े के मुकाबले असल नकदी; 1 के पास = पक्का मुनाफ़ा।"], get:R(y=>g("OperatingCashFlow",y),ni), fmt:fmtX, key:"CFOtoPAT"},
+    {l:["Dividend Payout (of PAT)","डिविडेंड भुगतान अनुपात"], i:["Share of profit given to shareholders as dividend.","मुनाफ़े का कितना हिस्सा डिविडेंड में बँटा।"], get:y=>{const d=g("CashDividendsPaid",y),n=ni(y); return (d!=null&&n)? Math.abs(d)/n : null;}, fmt:fmtPct, key:"Payout"}
+  ];
+}
+
+
+/* ================= SUMMARY CARDS ================= */
+function buildCards(price){
+  const ys = DATA.years, last = ys[ys.length-1];
+  const px = price.meta.regularMarketPrice;
+  const shares = sharesOf(last);
+  const mcap = (px!=null && shares) ? px*shares : null;
+  const eps = g("BasicEPS", last);
+  const bv = (g("StockholdersEquity",last) && shares) ? g("StockholdersEquity",last)/shares : null;
+  const ebitda = g("EBITDA", last);
+  const netDebt = (g("TotalDebt",last)!=null && g("CashAndCashEquivalents",last)!=null) ? g("TotalDebt",last)-g("CashAndCashEquivalents",last) : null;
+  const ev = (mcap!=null && netDebt!=null) ? mcap+netDebt : null;
+  const C = tr("cards");
+  const rcg = cagrK("TotalRevenue"), pcg = cagrK("NetIncome"); // between first & last REPORTED years
+  const vals = [
+    mcap!=null ? "₹"+fmtCr(mcap)+" Cr" : "—",
+    (px&&eps)? (px/eps).toFixed(1) : "—",
+    (px&&bv)? (px/bv).toFixed(1) : "—",
+    (ev&&ebitda)? (ev/ebitda).toFixed(1) : "—",
+    fmtPct(rcg.v)+" ("+rcg.n+"y)",
+    fmtPct(pcg.v)+" ("+pcg.n+"y)",
+    fmtPct((g("NetIncome",last)&&g("StockholdersEquity",last))? g("NetIncome",last)/g("StockholdersEquity",last):null),
+    fmtX((g("TotalDebt",last)!=null&&g("StockholdersEquity",last))? g("TotalDebt",last)/g("StockholdersEquity",last):null),
+    (price.meta.fiftyTwoWeekHigh&&price.meta.fiftyTwoWeekLow)? "₹"+fmtN(price.meta.fiftyTwoWeekLow,0)+" – ₹"+fmtN(price.meta.fiftyTwoWeekHigh,0) : "—"
+  ];
+  document.getElementById("cards").innerHTML = vals.map((v,i)=>`<div class="card"><div class="k">${C[i]}</div><div class="v">${v}</div></div>`).join("");
+}
+
+
+/* ================= CHARTS (interactive) ================= */
+let PXPTS = [];
+let priceChart = null;
+const inr = v => v==null ? "—" : v.toLocaleString("en-IN",{maximumFractionDigits:1});
+function chartCommon(unitSuffix){
+  return {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{mode:"index", intersect:false},
+    plugins:{
+      legend:{position:"bottom", labels:{boxWidth:12, font:{size:11}}},
+      tooltip:{callbacks:{label: c => " "+c.dataset.label+": "+inr(c.parsed.y)+(unitSuffix||"")}}
+    }
+  };
+}
+/* chart palette */
+const PAL = {teal:"#1a56db", navy:"#12335f", green:"#12b76a", amber:"#f4a63b", coral:"#e86a5e", violet:"#7c6ff0", sky:"#3aa7d9"};
+function priceCfg(pts){
+  return {type:"line",
+    data:{labels:pts.map(p=>p.x),datasets:[{label:T2("Share Price (₹, monthly close)","शेयर भाव (₹, मासिक बंद)"),data:pts.map(p=>p.y),borderColor:PAL.teal,backgroundColor:"rgba(26,86,219,.10)",fill:true,pointRadius:2,pointHoverRadius:5,tension:.25}]},
+    options:{...chartCommon(""), scales:{x:{ticks:{maxTicksLimit:8}}}}};
+}
+function revPatCfg(lbl,cr){
+  return {type:"bar",data:{labels:lbl,datasets:[
+    {label:T2("Revenue (₹ Cr)","आय (₹ करोड़)"),data:cr("TotalRevenue"),backgroundColor:PAL.navy,borderRadius:5},
+    {label:T2("Net Profit (₹ Cr)","शुद्ध मुनाफ़ा (₹ करोड़)"),data:cr("NetIncome"),backgroundColor:PAL.green,borderRadius:5}]},options:chartCommon(" Cr")};
+}
+function marginCfg(lbl,mg){
+  return {type:"line",data:{labels:lbl,datasets:[
+    {label:"EBITDA Margin %",data:mg("EBITDA"),borderColor:PAL.violet,tension:.25,pointRadius:3,pointHoverRadius:6},
+    {label:"Operating Margin %",data:mg("OperatingIncome"),borderColor:PAL.sky,tension:.25,pointRadius:3,pointHoverRadius:6},
+    {label:"Net Margin %",data:mg("NetIncome"),borderColor:PAL.teal,tension:.25,pointRadius:3,pointHoverRadius:6}]},options:chartCommon("%")};
+}
+function cashCfg(lbl,cr){
+  return {type:"bar",data:{labels:lbl,datasets:[
+    {label:"CFO (₹ Cr)",data:cr("OperatingCashFlow"),backgroundColor:PAL.teal,borderRadius:5},
+    {label:"FCF (₹ Cr)",data:cr("FreeCashFlow"),backgroundColor:PAL.amber,borderRadius:5},
+    {label:"Capex (₹ Cr)",data:cr("CapitalExpenditure"),backgroundColor:PAL.coral,borderRadius:5}]},options:chartCommon(" Cr")};
+}
+const crOf = () => { const ys=DATA.years; return k => ys.map(y=>{const v=g(k,y); return v==null?null:v/CR;}); };
+const mgOf = () => { const ys=DATA.years; return num => ys.map(y=>{const a=g(num,y), r=g("TotalRevenue",y); return (a!=null&&r)? +(a/r*100).toFixed(2) : null;}); };
+function drawPrice(months){
+  const pts = (months>=999) ? PXPTS : PXPTS.slice(-months);
+  if(priceChart){ priceChart.destroy(); priceChart=null; }
+  priceChart = new Chart(chPrice, priceCfg(pts));
+}
+function buildCharts(price){
+  charts.forEach(c=>c.destroy()); charts=[];
+  if(priceChart){ priceChart.destroy(); priceChart=null; }
+  const lbl = DATA.years.map(fyLbl), cr = crOf(), mg = mgOf();
+  PXPTS = price.ts.map((t,i)=>({x:new Date(t*1000).toISOString().slice(0,7), y:price.close[i]})).filter(p=>p.y!=null);
+  const activeR = document.querySelector("#pxRange button.on");
+  drawPrice(activeR ? +activeR.dataset.r : 999);
+  charts.push(new Chart(chRevPat, revPatCfg(lbl,cr)));
+  charts.push(new Chart(chMargin, marginCfg(lbl,mg)));
+  charts.push(new Chart(chCash, cashCfg(lbl,cr)));
+}
+
+
+/* ================= ANALYSIS ENGINE ================= */
+const INDUSTRY_NOTES = [
+ {re:/information technology|it services|software|technology/i,
+  o:"India's IT services industry (~US$280bn+ exports) supplies software development, infrastructure management, BPO and consulting to global clients, led by TCS, Infosys, HCLTech and Wipro. Revenue is largely USD-denominated, making a weaker rupee a tailwind, while wage inflation and attrition are the main cost pressures.",
+  f:"Medium-term growth is tied to global enterprise tech spend, cloud migration and now GenAI-led transformation deals. Traditional time-and-material work faces pricing pressure and automation cannibalisation, so growth is expected to be moderate single-digit with margin discipline mattering more than headcount addition."},
+ {re:/\bbank/i,
+  o:"Indian banking is dominated by a handful of large private banks and PSU banks, earning primarily net interest income. Key health metrics are credit growth, net interest margin (NIM), CASA share and asset quality (GNPA/NNPA). Note: for banks, standard P&L rows like 'gross profit' don't apply and debt ratios read differently since deposits are the raw material.",
+  f:"Credit growth broadly tracks nominal GDP (low-to-mid teens), with retail and MSME lending the drivers. Margins compress when rate cycles turn; asset-quality discipline and deposit franchise strength separate winners. Valuation is best judged on price-to-book vs ROE rather than P/E alone."},
+ {re:/credit|nbfc|financial services|capital markets|asset management/i,
+  o:"Non-bank lenders and financial-services firms grow by borrowing wholesale and lending at a spread, or by earning fees on assets. Growth can be rapid but is funding-cost sensitive and regulated increasingly tightly by the RBI.",
+  f:"Structural credit penetration in India remains low, supporting long growth runways, but spreads compress as competition and regulation rise. Watch leverage, asset-liability mismatch and credit costs through the cycle."},
+ {re:/insurance/i,
+  o:"Indian insurance is under-penetrated relative to GDP. Life insurers earn on new business margins (VNB) and float; general insurers on combined ratios. Accounting is idiosyncratic — book profits understate or overstate economics depending on growth phase.",
+  f:"Rising financialisation of savings and regulatory push support long-term volume growth; near-term profitability hinges on product mix (protection vs ULIP) and claims discipline."},
+ {re:/drug|pharma|biotech|healthcare|hospital/i,
+  o:"Indian pharma spans US generics exporters, domestic-branded formulation players, CDMO/API makers and hospitals. Domestic formulations grow steadily (~10%) with pricing power; US generics face price erosion; CDMO benefits from global supply-chain diversification.",
+  f:"Outlook is positive for domestic-branded and CDMO franchises; US-facing generics remain competitive and FDA-compliance-sensitive. Hospitals ride rising insurance penetration and medical tourism."},
+ {re:/auto|vehicle|two.?wheeler|tyre|components/i,
+  o:"India is a top-4 global auto market: two-wheelers and small cars dominate volumes while SUVs drive value growth. The sector is cyclical, driven by rural income, financing costs and commodity (steel, aluminium) prices, with a deep component-supplier ecosystem.",
+  f:"Electrification is the structural theme — EV adoption is fastest in 2/3-wheelers; premiumisation supports margins for market leaders. Component makers with EV-agnostic or export-scale portfolios are better placed than pure ICE part suppliers."},
+ {re:/oil|gas|refin|petroleum|energy/i,
+  o:"Energy majors span upstream (crude/gas production), refining & marketing, and city gas distribution. Earnings swing with crude prices, refining margins (GRMs) and government pricing interventions on fuels; several players carry large regulated or subsidised segments.",
+  f:"Transition pressure is real but gradual — refiners are diversifying into petrochemicals and renewables. Cash generation remains strong; the key risk is policy-driven margin caps and long-term demand plateau."},
+ {re:/consumer defensive|fmcg|packaged|beverages|household|personal product|food/i,
+  o:"Indian FMCG is a distribution-led business — brand strength plus reach into ~12m retail outlets. Volume growth tracks rural incomes and urban discretionary spend; input costs (palm oil, crude derivatives, agri) drive margin cycles.",
+  f:"Premiumisation, quick-commerce channels and rural recovery are the growth levers. Valuations in the sector typically stay expensive (40x+ P/E) because of predictable cash flows and high ROCE, so 'overvalued' vs broad-market yardsticks is common."},
+ {re:/telecom/i,
+  o:"Indian telecom has consolidated to effectively 2.5 private players plus BSNL. It is capital-intensive with high spectrum/capex outlays; ARPU (average revenue per user) growth is the central profit driver.",
+  f:"Tariff repair and data consumption growth support revenue; 5G monetisation and enterprise/broadband are the next legs. High debt is normal here — judge on EBITDA growth and deleveraging pace."},
+ {re:/steel|metal|mining|aluminium|copper|zinc/i,
+  o:"Metals & mining is globally cyclical: profitability follows commodity price cycles (heavily influenced by China) and domestic infrastructure demand. Cost position (captive mines, energy) determines who survives downturns.",
+  f:"India's infrastructure build-out underpins volume growth, but realisations remain hostage to global cycles. Best analysed on EV/EBITDA through-cycle and balance-sheet leverage rather than single-year P/E."},
+ {re:/chemical/i,
+  o:"Indian specialty chemicals gained from China+1 diversification, supplying agrochem, pharma and industrial intermediates. The sector saw a boom (2020-22), then destocking-led correction; it is capex- and technology-differentiation-driven.",
+  f:"Long-term export substitution story remains intact; near-term earnings depend on global inventory cycles and Chinese price undercutting. Prefer players with process moats and consistent ROCE."},
+ {re:/cement|building material/i,
+  o:"Cement demand tracks housing (~60%) and infrastructure spend. It is a regional, freight-cost-heavy business where scale, limestone reserves and energy efficiency drive unit economics; industry is consolidating around two large groups.",
+  f:"Government infra and housing push supports mid-to-high single-digit volume growth; pricing discipline post-consolidation is the swing factor for margins."},
+ {re:/utilit|power|electric|renewab/i,
+  o:"Power sector spans regulated utilities (assured ROE models), merchant generators and fast-growing renewables developers. Regulated players offer bond-like predictable returns; renewables add growth but carry execution and receivable (discom) risk.",
+  f:"India's electricity demand is compounding with the economy plus data-centre and EV load. Renewables capacity targets imply decades of capex; returns depend on tariff discipline and counterparty payment health."},
+ {re:/real estate|realty/i,
+  o:"Listed developers monetise land banks through residential pre-sales (cash-flow-led) and commercial rentals/REITs. Post-RERA consolidation has shifted share to organised, low-leverage players; pre-sales and collections matter more than reported P&L profit.",
+  f:"Upcycle underway since 2021 on premium housing demand; sustainability depends on affordability (rates, prices) — watch inventory months and debt levels."},
+ {re:/aerospace|defen[cs]e/i,
+  o:"Indian defence manufacturing is expanding rapidly on indigenisation policy (import bans, Make-in-India) with public-sector units holding order books worth multiple years of revenue; execution capacity is the bottleneck.",
+  f:"Multi-year order-book visibility is strong; margins are healthy on platforms with indigenous IP. Valuations have re-rated sharply, so entry price discipline matters."},
+ {re:/engineering|construction|infrastructure|industrial|capital goods|electrical equipment/i,
+  o:"Capital goods & infrastructure firms convert government and private capex into revenue via order books. Working-capital intensity and execution discipline separate quality players; order inflow growth is the leading indicator.",
+  f:"India's capex cycle (infra, power T&D, manufacturing PLI) supports strong multi-year demand. Margins improve with operating leverage but are vulnerable to commodity spikes and stretched receivables."},
+ {re:/retail|apparel|department|jewell?er/i,
+  o:"Organised retail is gaining share from unorganised trade; the model is store-economics-driven — same-store sales growth (SSSG) plus network expansion, with inventory turns critical in jewellery and apparel.",
+  f:"Formalisation, rising incomes and quick-commerce reshape the channel mix. High-ROCE formats with proven store paybacks deserve premium multiples; watch SSSG deceleration."},
+ {re:/airline|aviation/i,
+  o:"Indian aviation is a duopoly-like market growing traffic at high single digits, yet historically loss-making due to fuel (ATF ~40% of cost), rupee exposure and price wars.",
+  f:"Fleet expansion and international routes are growth vectors; profitability remains hostage to crude and competitive capacity addition."},
+ {re:/hotel|leisure|travel|tourism/i,
+  o:"Hotels are in a demand-supply upcycle: room supply grew slower than travel demand post-2020, lifting occupancies and room rates (RevPAR). Operating leverage is high — small RevPAR gains produce big EBITDA swings.",
+  f:"Rising domestic travel, weddings/MICE and constrained near-term supply support pricing for 2-3 years; the cycle risk is aggressive new construction."}
+];
+function industryNote(sector, industry){
+  const key = (industry||"")+" "+(sector||"");
+  for (const n of INDUSTRY_NOTES) if (n.re.test(key)) return n;
+  return {o:"The company operates in the "+(industry||sector||"listed corporate")+" space. Sector economics vary, but the same lenses apply: revenue growth vs industry, margin trajectory, capital efficiency (ROCE) and balance-sheet strength.",
+          f:"Assess future growth from the company's own compounding record below, management commentary in annual reports, and the order book/demand indicators specific to this industry."};
+}
+
+
+function prosCons(){
+  const ys=DATA.years, last=ys[ys.length-1], first=ys[0], prev=ys.length>1?ys[ys.length-2]:null;
+  const pos=[], neg=[];
+  const pct=v=>(v*100).toFixed(1)+"%";
+  const rcg=cagrK("TotalRevenue"), pcg=cagrK("NetIncome");
+  const rc=rcg.v, pc=pcg.v, rn=rcg.n;
+  if(rc!=null){ if(rc>=.12) pos.push(T2("Strong topline: revenue compounded at "+pct(rc)+"/yr over "+rn+" years.","दमदार बिक्री: "+rn+" सालों में आय "+pct(rc)+"/साल की रफ़्तार से बढ़ी।")); else if(rc<.05) neg.push(T2("Sluggish topline: revenue grew only "+pct(rc)+"/yr over "+rn+" years.","सुस्त बिक्री: "+rn+" सालों में आय सिर्फ "+pct(rc)+"/साल बढ़ी।")); }
+  if(pc!=null){ if(pc>=.12) pos.push(T2("Profit engine: PAT compounded at "+pct(pc)+"/yr.","मुनाफ़े की मशीन: शुद्ध मुनाफ़ा "+pct(pc)+"/साल की रफ़्तार से बढ़ा।")); else if(pc<.05) neg.push(T2("Weak profit growth: PAT CAGR just "+pct(pc)+".","कमज़ोर मुनाफ़ा वृद्धि: सिर्फ "+pct(pc)+"/साल।")); }
+  if(prev){ const a=g("NetIncome",prev), b=g("NetIncome",last); if(a&&b&&a>0&&b<a*0.97) neg.push(T2("Latest-year dip: PAT fell "+pct(1-b/a)+" in the most recent fiscal year.","पिछले वित्त-वर्ष में गिरावट: मुनाफ़ा "+pct(1-b/a)+" घटा।")); }
+  const roe=(g("NetIncome",last)&&g("StockholdersEquity",last))? g("NetIncome",last)/g("StockholdersEquity",last):null;
+  if(roe!=null){ if(roe>=.18) pos.push(T2("High capital efficiency: ROE of "+pct(roe)+".","पूंजी का बढ़िया इस्तेमाल: ROE "+pct(roe)+"।")); else if(roe<.10) neg.push(T2("Low ROE of "+pct(roe)+" — capital is compounding slowly.","कम ROE ("+pct(roe)+") — मालिकों का पैसा धीरे बढ़ रहा है।")); }
+  const roce=(g("EBIT",last)&&g("TotalAssets",last)&&g("CurrentLiabilities",last))? g("EBIT",last)/(g("TotalAssets",last)-g("CurrentLiabilities",last)):null;
+  if(roce!=null){ if(roce>=.18) pos.push(T2("Healthy ROCE of "+pct(roce)+" on capital employed.","लगाई पूंजी पर अच्छी कमाई: ROCE "+pct(roce)+"।")); else if(roce<.10) neg.push(T2("ROCE of "+pct(roce)+" is below typical cost of capital (~12%).","ROCE ("+pct(roce)+") पूंजी की लागत (~12%) से कम है।")); }
+  const m1=(g("NetIncome",first)&&g("TotalRevenue",first))? g("NetIncome",first)/g("TotalRevenue",first):null;
+  const m2=(g("NetIncome",last)&&g("TotalRevenue",last))? g("NetIncome",last)/g("TotalRevenue",last):null;
+  if(m1!=null&&m2!=null){ if(m2-m1>=.015) pos.push(T2("Margins expanding: net margin up from "+pct(m1)+" to "+pct(m2)+".","बढ़ता मार्जिन: शुद्ध मार्जिन "+pct(m1)+" से बढ़कर "+pct(m2)+"।")); else if(m1-m2>=.015) neg.push(T2("Margins compressing: net margin down from "+pct(m1)+" to "+pct(m2)+".","घटता मार्जिन: शुद्ध मार्जिन "+pct(m1)+" से घटकर "+pct(m2)+"।")); }
+  const de=(g("TotalDebt",last)!=null&&g("StockholdersEquity",last))? g("TotalDebt",last)/g("StockholdersEquity",last):null;
+  if(de!=null){ if(de<=.3) pos.push(T2("Conservative balance sheet: debt/equity only "+de.toFixed(2)+"x.","मज़बूत बैलेंस शीट: कर्ज़/इक्विटी सिर्फ "+de.toFixed(2)+"x।")); else if(de>=1.5) neg.push(T2("Heavy leverage: debt/equity at "+de.toFixed(2)+"x.","भारी कर्ज़: कर्ज़/इक्विटी "+de.toFixed(2)+"x।")); }
+  const nd=(g("TotalDebt",last)!=null&&g("CashAndCashEquivalents",last)!=null)? g("TotalDebt",last)-g("CashAndCashEquivalents",last):null;
+  if(nd!=null&&nd<0) pos.push(T2("Net-cash company: cash exceeds total debt by ₹"+fmtCr(-nd)+" Cr.","कर्ज़ से ज़्यादा नकद: नकदी कर्ज़ से ₹"+fmtCr(-nd)+" करोड़ ज़्यादा है।"));
+  const ic=(g("EBIT",last)&&g("InterestExpense",last))? g("EBIT",last)/g("InterestExpense",last):null;
+  if(ic!=null&&ic<3) neg.push(T2("Thin interest cover ("+ic.toFixed(1)+"x) — earnings vulnerable to rate/cycle shocks.","पतला ब्याज कवरेज ("+ic.toFixed(1)+"x) — ब्याज दर/मंदी का जोखिम।"));
+  const cq=ys.map(y=>{const c=g("OperatingCashFlow",y),p2=g("NetIncome",y); return (c!=null&&p2)? c/p2:null;}).filter(x=>x!=null);
+  if(cq.length>=2){ const avg=cq.reduce((a,b)=>a+b,0)/cq.length; if(avg>=.9) pos.push(T2("Clean earnings: operating cash flow averages "+avg.toFixed(2)+"x of reported PAT.","पक्का मुनाफ़ा: कामकाजी नकदी औसतन मुनाफ़े का "+avg.toFixed(2)+" गुना।")); else if(avg<.7) neg.push(T2("Weak cash conversion: CFO averages only "+avg.toFixed(2)+"x of PAT.","कमज़ोर नकदी: असल नकदी मुनाफ़े का सिर्फ "+avg.toFixed(2)+" गुना — मुनाफ़ा पूरा नकद नहीं बन रहा।")); }
+  const fcfs=ys.map(y=>g("FreeCashFlow",y)).filter(v=>v!=null);
+  if(fcfs.length>=3 && fcfs.every(v=>v>0)) pos.push(T2("Consistently free-cash-flow positive in all "+fcfs.length+" reported years.","सभी "+fcfs.length+" सालों में मुक्त नकदी (FCF) पॉज़िटिव रही।"));
+  else if(fcfs.length && fcfs[fcfs.length-1]<0) neg.push(T2("Negative free cash flow in the latest year (heavy capex or weak operations).","पिछले वित्त-वर्ष में मुक्त नकदी माइनस (भारी कैपेक्स या कमज़ोर कामकाज)।"));
+  const divs=ys.filter(y=>g("CashDividendsPaid",y)!=null && g("CashDividendsPaid",y)!==0);
+  if(divs.length>=3) pos.push(T2("Shareholder payouts: dividends paid in "+divs.length+" of "+ys.length+" years.","शेयरधारकों को इनाम: "+ys.length+" में से "+divs.length+" साल डिविडेंड दिया।"));
+  const recC=cagrK("AccountsReceivable").v;
+  if(recC!=null&&rc!=null&&recC>rc+.08) neg.push(T2("Receivables growing much faster than sales ("+pct(recC)+" vs "+pct(rc)+") — possible collection stress.","बकाया वसूली बिक्री से कहीं तेज़ बढ़ रही है ("+pct(recC)+" बनाम "+pct(rc)+") — वसूली में दिक्कत संभव।"));
+  const cr=(g("CurrentAssets",last)&&g("CurrentLiabilities",last))? g("CurrentAssets",last)/g("CurrentLiabilities",last):null;
+  if(cr!=null&&cr<1) neg.push(T2("Current ratio below 1 ("+cr.toFixed(2)+") — short-term liabilities exceed short-term assets.","चालू अनुपात 1 से कम ("+cr.toFixed(2)+") — फ़ौरी बकाया फ़ौरी संपत्ति से ज़्यादा।"));
+  const ec=cagrK("BasicEPS").v;
+  if(ec!=null&&pc!=null&&pc-ec>.03) neg.push(T2("Equity dilution: EPS grew "+pct(ec)+"/yr vs PAT "+pct(pc)+"/yr.","शेयर बढ़ने से हिस्सा घटा: EPS "+pct(ec)+"/साल बनाम मुनाफ़ा "+pct(pc)+"/साल।"));
+  return {pos, neg};
+}
+
+
+const median = a => { const s=[...a].sort((x,y)=>x-y); const m=Math.floor(s.length/2); return s.length%2? s[m] : (s[m-1]+s[m])/2; };
+function valuation(price){
+  const ys=DATA.years, last=ys[ys.length-1];
+  const px=price.meta.regularMarketPrice;
+  const eps=g("BasicEPS",last);
+  const shares=sharesOf(last);
+  const bvps=(g("StockholdersEquity",last)&&shares)? g("StockholdersEquity",last)/shares:null;
+  const methods=[];
+  // 1) Historical median P/E × current EPS
+  const pxByFy={};
+  (price.ts||[]).forEach((t,i)=>{ const c=price.close&&price.close[i]; if(c==null)return; const d=new Date(t*1000); const f=(d.getMonth()+1>=4)? d.getFullYear()+1 : d.getFullYear(); (pxByFy[f]=pxByFy[f]||[]).push(c); });
+  const pes=[];
+  ys.forEach(y=>{ const [yy,mm]=y.split("-"); const f=(mm>="04")?(+yy+1):(+yy); const e=g("BasicEPS",y); const arr=pxByFy[f]; if(e>0&&arr&&arr.length) pes.push(median(arr)/e); });
+  if(pes.length>=2 && eps>0) methods.push({name:"Historical P/E", value:median(pes)*eps, detail:"5-yr median P/E "+median(pes).toFixed(1)+"x × latest EPS ₹"+eps.toFixed(1), w:.5});
+  // 2) DCF on free cash flow per share — FIXED method: growth from first↔last reported FCF, clamp 2–18%, 5y, 4% terminal, 12% discount
+  const fcf=g("FreeCashFlow",last);
+  if(fcf>0&&shares){
+    let gr=cagrK("FreeCashFlow").v; if(gr==null||!isFinite(gr)) gr=cagrK("NetIncome").v;
+    gr=Math.min(Math.max(gr==null?0.06:gr,0.02),0.18);
+    const r=0.12, tg=0.04; let v=0, f=fcf/shares;
+    for(let t=1;t<=5;t++){ f*=(1+gr); v+=f/Math.pow(1+r,t); }
+    v+=(f*(1+tg))/((r-tg)*Math.pow(1+r,5));
+    methods.push({name:"DCF (FCF/share)", value:v, detail:"FCF growing "+(gr*100).toFixed(0)+"%/yr for 5y, 4% terminal, 12% discount", w:.35});
+  }
+  // 3) Graham number
+  if(eps>0&&bvps>0) methods.push({name:"Graham number", value:Math.sqrt(22.5*eps*bvps), detail:"√(22.5 × EPS ₹"+eps.toFixed(1)+" × book value ₹"+bvps.toFixed(0)+")", w:.15});
+  if(!methods.length||px==null) return null;
+  const tw=methods.reduce((a,m)=>a+m.w,0);
+  const fair=methods.reduce((a,m)=>a+m.w*m.value,0)/tw;
+  const dev=px/fair-1;
+  const verdict = dev>0.15? "over" : dev<-0.15? "under" : "fair";
+  return {methods, fair, px, dev, verdict, lo:Math.min(...methods.map(m=>m.value)), hi:Math.max(...methods.map(m=>m.value))};
+}
+
+
+/* ================= DATA VERIFIER =================
+   Cross-checks the filed numbers against standard accounting identities,
+   and re-computes source-given figures (EPS, gross profit, working capital, FCF)
+   from raw inputs to confirm they match what was reported. */
+function runChecks(){
+  const ys=DATA.years, last=ys[ys.length-1];
+  const rel=(a,b)=> (a!=null&&b!=null&&b!==0) ? Math.abs(a-b)/Math.abs(b) : null;
+  const checks=[];
+  const add=(en,hi,inputs,tol)=>{
+    const r = inputs();
+    let st="na", d="";
+    if(r){ const dv=rel(r[0],r[1]); if(dv!=null){ st = dv<=tol ? "ok" : "warn"; d = " ("+T2("diff ","अंतर ")+(dv*100).toFixed(1)+"%)"; } }
+    checks.push({t:T2(en,hi)+d, st});
+  };
+  add("Balance sheet balances: Assets = Liabilities + Equity","बैलेंस शीट का मेल: संपत्ति = देनदारी + पूंजी",
+    ()=>{const a=g("TotalAssets",last), l=g("TotalLiabilitiesNetMinorityInterest",last), e=g("StockholdersEquity",last); return (a!=null&&l!=null&&e!=null)?[l+e,a]:null;}, .03);
+  add("P&L flows: PBT − Tax ≈ PAT","लाभ-हानि का मेल: कर-पूर्व लाभ − टैक्स ≈ PAT",
+    ()=>{const p=g("PretaxIncome",last), t=g("TaxProvision",last), n=g("NetIncome",last); return (p!=null&&t!=null&&n!=null)?[p-t,n]:null;}, .07);
+  add("Reported EPS matches PAT ÷ shares","रिपोर्ट किया EPS = मुनाफ़ा ÷ शेयर",
+    ()=>{const n=g("NetIncome",last), s=g("BasicAverageShares",last), e=g("BasicEPS",last); return (n!=null&&s&&e)?[n/s,e]:null;}, .05);
+  add("Gross profit = Revenue − Cost of revenue","सकल लाभ = आय − बिक्री लागत",
+    ()=>{const r=g("TotalRevenue",last), c=g("CostOfRevenue",last), gp=g("GrossProfit",last); return (r!=null&&c!=null&&gp!=null)?[r-c,gp]:null;}, .03);
+  add("EBITDA ≈ EBIT + Depreciation","EBITDA ≈ EBIT + घिसाई",
+    ()=>{const e=g("EBIT",last), d=g("ReconciledDepreciation",last), eb=g("EBITDA",last); return (e!=null&&d!=null&&eb!=null)?[e+d,eb]:null;}, .05);
+  add("FCF = CFO − Capex","मुक्त नकदी = CFO − कैपेक्स",
+    ()=>{const c=g("OperatingCashFlow",last), x=g("CapitalExpenditure",last), f=g("FreeCashFlow",last); return (c!=null&&x!=null&&f!=null&&f!==0)?[c+x,f]:null;}, .10);
+  add("Working capital = Current assets − Current liabilities","कार्यशील पूंजी = चालू संपत्ति − चालू देनदारी",
+    ()=>{const a=g("CurrentAssets",last), l=g("CurrentLiabilities",last), w=g("WorkingCapital",last); return (a!=null&&l!=null&&w!=null&&w!==0)?[a-l,w]:null;}, .05);
+  const px=LASTPRICE&&LASTPRICE.meta; let pst="na";
+  if(px&&px.regularMarketPrice&&px.fiftyTwoWeekLow&&px.fiftyTwoWeekHigh)
+    pst = (px.regularMarketPrice>=px.fiftyTwoWeekLow*0.98 && px.regularMarketPrice<=px.fiftyTwoWeekHigh*1.02) ? "ok" : "warn";
+  checks.push({t:T2("Last close lies within the 52-week range","आख़िरी भाव 52-हफ्ते की सीमा में है"), st:pst});
+  const ALL=[...IS_TYPES,...BS_TYPES,...CF_TYPES,...SH_TYPES];
+  const got=ALL.filter(k=>DATA.store[k]&&Object.keys(DATA.store[k]).length).length;
+  return {checks, got, total:ALL.length};
+}
+
+
+/* how to read each tab — powers the ⓘ beside the tab bar */
+const TABGUIDE = {
+ ov:["Start here. Top: what the company does and its industry backdrop. Middle: strengths vs watch-outs computed from up to 5 years of filings. Bottom: whether today's price looks cheap or costly against three fixed fair-value methods, plus automatic data-verification checks. Treat the verdict as a screening signal, not advice.",
+     "यहीं से शुरू करें। ऊपर: कंपनी क्या करती है और उसकी इंडस्ट्री का हाल। बीच में: 5 साल के आँकड़ों से निकली मज़बूतियाँ और चिंताएँ। नीचे: तीन तय तरीकों से आज का भाव सस्ता है या महंगा, और आँकड़ों की अपने-आप की गई जाँच। इसे शुरुआती इशारा मानें, सलाह नहीं।"],
+ ch:["Hover any chart to see exact values; click legend items to hide/show a series. Price chart has 1Y/3Y/5Y buttons. What to look for: revenue and profit bars rising together; margin lines stable or climbing; CFO/FCF bars consistently positive.",
+     "किसी भी चार्ट पर कर्सर ले जाएँ तो सटीक आँकड़े दिखेंगे; लेजेंड पर क्लिक कर लाइन छिपा/दिखा सकते हैं। भाव चार्ट में 1Y/3Y/5Y बटन हैं। देखें: आय और मुनाफ़े की पट्टियाँ साथ बढ़ें; मार्जिन की रेखा स्थिर या चढ़ती रहे; CFO/FCF हमेशा पॉज़िटिव रहें।"],
+ pl:["Read top to bottom: sales → costs → profit. Key checks: revenue growth YoY, operating profit growing at least as fast as revenue (efficiency), and PAT growth flowing into EPS growth (no dilution). Hover the ⓘ on any row for meaning + formula.",
+     "ऊपर से नीचे पढ़ें: बिक्री → खर्च → मुनाफ़ा। देखें: आय की सालाना बढ़त, परिचालन लाभ आय जितना या उससे तेज़ बढ़े, और मुनाफ़े की बढ़त EPS में भी दिखे। हर पंक्ति के ⓘ पर मतलब + फ़ॉर्मूला है।"],
+ bs:["A snapshot of 31 March: what the company owns vs owes; the owners' share is net worth. Healthy pattern: assets growing funded by retained profits (reserves), debt stable or shrinking, positive working capital.",
+     "31 मार्च की तस्वीर: कंपनी के पास क्या है बनाम कितना बकाया है; मालिकों का हिस्सा नेट वर्थ है। अच्छा पैटर्न: संपत्ति मुनाफ़े (रिज़र्व) से बढ़े, कर्ज़ स्थिर/घटता रहे, कार्यशील पूंजी पॉज़िटिव हो।"],
+ cf:["Profit is opinion, cash is fact. CFO should be positive and close to PAT. Investing cash is usually negative (growth spending). FCF is what's truly left over — consistent positive FCF is the best single quality marker. Negative financing cash often just means dividends/debt repayment.",
+     "मुनाफ़ा राय है, नकदी हक़ीक़त। CFO पॉज़िटिव और मुनाफ़े के करीब हो। निवेश वाली नकदी आम तौर पर माइनस होती है (विस्तार पर खर्च)। FCF ही असली बचत है — लगातार पॉज़िटिव FCF सबसे बड़ा गुण है। वित्तपोषण में माइनस अक्सर डिविडेंड/कर्ज़-वापसी होता है।"],
+ rt:["Ratios remove size so you can compare with the Industry avg* column. Priorities: margins (pricing power), ROE/ROCE above 15% (compounding quality), Debt/Equity below 0.5 (safety), CFO/PAT near 1 (honest profits). Judge 3-year trends, not one year. Every ratio's ⓘ shows its exact formula.",
+     "अनुपात आकार का असर हटा देते हैं, इसलिए 'इंडस्ट्री औसत*' कॉलम से तुलना करें। प्राथमिकता: मार्जिन, 15% से ऊपर ROE/ROCE, 0.5 से नीचे कर्ज़/इक्विटी, 1 के पास नकदी/मुनाफ़ा। एक साल नहीं, 3 साल का रुझान देखें। हर अनुपात के ⓘ में उसका सटीक फ़ॉर्मूला है।"]
+};
+/* Guide sections: four main statement headers, full form + two-liner; terms grouped under each (indexes into GUIDE arrays) */
+const GUIDE_SEC = [
+ {h:["📄 Profit & Loss (P&L) — full form: Income Statement","📄 लाभ-हानि (P&L) — पूरा नाम: आय विवरण (Income Statement)"],
+  d:["The year's scoreboard: everything the company earned, everything it spent, and what remained as profit. Read it to judge growth and profitability.",
+     "साल का स्कोरबोर्ड: कंपनी ने कितना कमाया, कितना खर्च किया, और मुनाफ़े में क्या बचा। ग्रोथ और मुनाफ़ा परखने के लिए इसे पढ़ें।"], idx:[0,1,2,3]},
+ {h:["🏦 Balance Sheet — full form: Statement of Financial Position","🏦 बैलेंस शीट — पूरा नाम: वित्तीय स्थिति विवरण"],
+  d:["A photograph taken on 31 March: what the company owns vs what it owes; the owners' share is net worth. Read it to judge safety and financial strength.",
+     "31 मार्च को खींची गई तस्वीर: कंपनी के पास क्या है बनाम कितना बकाया है; मालिकों का हिस्सा नेट वर्थ है। सुरक्षा और मज़बूती परखने के लिए इसे पढ़ें।"], idx:[4,12]},
+ {h:["💧 Cash Flow — full form: Cash Flow Statement","💧 नकदी प्रवाह — पूरा नाम: कैश फ़्लो स्टेटमेंट"],
+  d:["Actual money moving in and out of the bank account — profits can be adjusted, cash cannot. Read it to check whether reported profits are real.",
+     "बैंक खाते में असल आती-जाती रकम — मुनाफ़ा घटाया-बढ़ाया जा सकता है, नकदी नहीं। यह जाँचने के लिए पढ़ें कि दिखाया मुनाफ़ा असली है या नहीं।"], idx:[5,15]},
+ {h:["⚖️ Ratios & Valuation — comparisons that remove size","⚖️ अनुपात और मूल्यांकन — आकार का असर हटाने वाली तुलनाएँ"],
+  d:["Ratios let a ₹500 Cr company be compared fairly with a ₹5 lakh Cr one, and valuation ratios tell you if the PRICE is fair. Read them to compare quality and decide if you're overpaying.",
+     "अनुपातों से ₹500 करोड़ की कंपनी की तुलना ₹5 लाख करोड़ वाली से बराबरी पर हो पाती है, और वैल्यूएशन अनुपात बताते हैं कि भाव वाजिब है या नहीं। गुणवत्ता की तुलना और सही कीमत आँकने के लिए पढ़ें।"], idx:[6,7,8,9,10,11,13,14,16]}
+];
+let ACTIVETAB = "ov";
+function refreshTabGuide(){
+  const gd=document.getElementById("tabGuide");
+  const pair=TABGUIDE[ACTIVETAB]||TABGUIDE.ov;
+  gd.textContent = T2(pair[0], pair[1]);
+}
+
+
+async function fetchWiki(name){
+  try{
+    const s=await (await fetch("https://en.wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=1&search="+encodeURIComponent(name))).json();
+    const title=s[1]&&s[1][0]; if(!title) return null;
+    const j=await (await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title))).json();
+    return (j&&j.extract&&j.extract.length>60)? j.extract : null;
+  }catch(e){ return null; }
+}
+async function fetchSectorInfo(sym){
+  try{
+    const j=await pfetch("https://query1.finance.yahoo.com/v1/finance/search?q="+encodeURIComponent(sym)+"&quotesCount=8&newsCount=0");
+    const q=(j.quotes||[]).find(x=>x.symbol===sym+".NS");
+    return q? {sector:q.sectorDisp||q.sector, industry:q.industryDisp||q.industry} : {};
+  }catch(e){ return {}; }
+}
+
+
+/* ---- SECOND SOURCE (Wikidata): independent cross-check of revenue & net profit ----
+   Primary data stays Yahoo/exchange-filed; Wikidata (human-curated from annual reports,
+   CORS-open, no key) verifies. Grey chip when it has no data for this company. */
+async function fetchSecondSource(name){
+  try{
+    const s=await (await fetch("https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=en&type=item&limit=5&search="+encodeURIComponent(name))).json();
+    const cands=(s.search||[]).map(x=>x.id).slice(0,4);
+    if(!cands.length) return null;
+    const parse=(j,p)=>{
+      const cl=(j.claims&&j.claims[p])||[];
+      let best=null;
+      for(const c of cl){
+        const dv=c.mainsnak&&c.mainsnak.datavalue&&c.mainsnak.datavalue.value; if(!dv||!dv.amount) continue;
+        const amt=Math.abs(parseFloat(dv.amount));
+        const isINR=(dv.unit||"").endsWith("Q80524"); // Indian rupee
+        let when=null;
+        const q=c.qualifiers&&c.qualifiers.P585&&c.qualifiers.P585[0];
+        if(q&&q.datavalue&&q.datavalue.value&&q.datavalue.value.time) when=q.datavalue.value.time.slice(1,5);
+        if(isINR&&(!best||(when&&(!best.when||when>best.when)))) best={amt,when};
+      }
+      return best;
+    };
+    // scan candidates until one actually carries financial claims (search's first hit is sometimes a namesake)
+    for(const qid of cands){
+      const j=await (await fetch("https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&origin=*&entity="+qid)).json();
+      const rev=parse(j,"P2139"), ni=parse(j,"P2295");
+      if(rev||ni) return {rev,ni,qid};
+    }
+    return null;
+  }catch(e){ return null; }
+}
+function secondSourceChips(ss){
+  const mk=(label,best,key)=>{
+    if(!best) return {t:label+" — "+T2("second source has no data for this company","दूसरे स्रोत में इस कंपनी का डेटा नहीं"), st:"na"};
+    const vals=DATA.years.map(y=>({y,v:g(key,y)})).filter(p=>p.v!=null);
+    if(!vals.length) return {t:label+" — "+T2("not reported by primary source","प्राथमिक स्रोत में नहीं"), st:"na"};
+    let bestMatch=null;
+    for(const p of vals){ const d=Math.abs(p.v-best.amt)/best.amt; if(!bestMatch||d<bestMatch.d) bestMatch={d,y:p.y}; }
+    const yr=best.when?(" ("+best.when+")"):"";
+    if(bestMatch.d<=0.12) return {t:label+yr+" "+T2("matches within ","मेल — अंतर ")+(bestMatch.d*100).toFixed(1)+"%", st:"ok"};
+    if(bestMatch.d<=0.5)  return {t:label+yr+" "+T2("differs by ","अंतर ")+(bestMatch.d*100).toFixed(0)+"% — "+T2("check basis (consolidated vs standalone)","आधार जाँचें (कंसोलिडेटेड बनाम स्टैंडअलोन)"), st:"warn"};
+    return {t:label+" — "+T2("different reporting basis, not comparable","अलग आधार, तुलना योग्य नहीं"), st:"na"};
+  };
+  return [ mk(T2("2nd source · Revenue","दूसरा स्रोत · आय"), ss&&ss.rev, "TotalRevenue"),
+           mk(T2("2nd source · Net profit","दूसरा स्रोत · शुद्ध मुनाफ़ा"), ss&&ss.ni, "NetIncome") ];
+}
+
+
+async function buildAnalysisTab(price){
+  const pane=document.getElementById("pane-ov");
+  pane.innerHTML='<div style="padding:24px;color:var(--muted)"><span class="spinner"></span>'+T2("Building overview, outlook and valuation…","सार, संभावनाएँ और मूल्यांकन तैयार हो रहा है…")+'</div>';
+  const name=price.meta.longName||price.meta.shortName||DATA.symbol;
+  const si=DATA.si||{};
+  const [wiki, ss]=await Promise.all([fetchWiki(name), fetchSecondSource(name)]);
+  LASTWIKI = wiki; // reused by the PDF report
+  const note=industryNote(si.sector, si.industry);
+  const {pos,neg}=prosCons();
+  const val=valuation(price);
+  const rcg=cagrK("TotalRevenue"), pcg=cagrK("NetIncome");
+  const rc=rcg.v, pc=pcg.v, n=rcg.n;
+  const isBank=/bank|nbfc|credit|insurance|financial/i.test((si.industry||"")+(si.sector||""));
+  const asOn=price.meta.regularMarketTime? new Date(price.meta.regularMarketTime*1000).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "";
+  const hiNote = lang==="hi" ? '<p style="font-size:12px;color:var(--muted)">(विस्तृत विवरण अंग्रेज़ी में)</p>' : '';
+  let h="";
+  h+='<div class="sect"><h4>'+tr("s_about")+'</h4>';
+  if(si.sector||si.industry) h+='<p>'+(si.sector?'<span class="tag">'+esc(si.sector)+'</span>':'')+(si.industry?'<span class="tag">'+esc(si.industry)+'</span>':'')+'</p>';
+  h+='<p>'+(wiki? esc(wiki) : T2("Company profile could not be fetched on this network — see the official NSE page linked above.","कंपनी का परिचय इस नेटवर्क पर नहीं मिल सका — ऊपर दिए NSE लिंक पर देखें।"))+'</p></div>';
+  h+='<div class="sect"><h4>'+tr("s_ind")+'</h4>'+hiNote+'<p>'+esc(note.o)+'</p></div>';
+  h+='<div class="sect"><h4>'+tr("s_out")+'</h4>'+hiNote+'<p>'+esc(note.f)+'</p>';
+  h+='<p>'+tr("rec1")+n+tr("rec2")+'<b>'+fmtPct(rc)+'</b>'+tr("rec3")+'<b>'+fmtPct(pc)+'</b>'+tr("rec4")+'</p></div>';
+  h+='<div class="sect"><h4>'+tr("s_books")+'</h4><div class="pncols">';
+  h+='<div class="pnbox p"><h5>'+tr("strengths")+'</h5><ul>'+(pos.length? pos.map(x=>"<li>"+x+"</li>").join(""):"<li>"+tr("nostr")+"</li>")+'</ul></div>';
+  h+='<div class="pnbox n"><h5>'+tr("watch")+'</h5><ul>'+(neg.length? neg.map(x=>"<li>"+x+"</li>").join(""):"<li>"+tr("noneg")+"</li>")+'</ul></div>';
+  h+='</div></div>';
+  const vc = runChecks();
+  const ssChips = secondSourceChips(ss);
+  h+='<div class="sect"><h4>'+tr("s_ver")+'</h4><div class="vcheck">';
+  vc.checks.concat(ssChips).forEach(c=>{ const ic=c.st==="ok"?"✓ ":c.st==="warn"?"⚠ ":"○ "; h+='<span class="'+c.st+'">'+ic+esc(c.t)+'</span>'; });
+  h+='</div><p style="font-size:12.5px;color:var(--muted)">'+tr("ver_cover")+vc.got+tr("ver_of")+vc.total+tr("ver_items")+' '
+    +T2("Second source: Wikidata (independent, curated from annual reports) verifies revenue & net profit where available. ","दूसरा स्रोत: Wikidata (स्वतंत्र, वार्षिक रिपोर्टों से संकलित) उपलब्ध होने पर आय व शुद्ध मुनाफ़े की पुष्टि करता है। ")
+    +tr("ver_note")+'</p></div>';
+  h+='<div class="sect"><h4>'+tr("s_val")+'</h4>';
+  if(val){
+    const lbl={under:tr("under"),fair:tr("fairv"),over:tr("over")}[val.verdict];
+    h+='<div class="verdict"><span class="vbadge '+val.verdict+'">'+lbl+'</span><div class="vnum">'
+      +T2("Market price","बाज़ार भाव")+': <b>₹'+fmtN(val.px,2)+'</b> <span class="pxnote">'+tr("pxnote")+asOn+'</span>'
+      +T2("Blended fair-value estimate","मिला-जुला उचित भाव अनुमान")+': <b>₹'+fmtN(val.fair,0)+'</b> (₹'+fmtN(val.lo,0)+' – ₹'+fmtN(val.hi,0)+')'
+      +'<br>'+T2("Market price is ","बाज़ार भाव अनुमान से ")+'<b>'+(val.dev>=0?"+":"")+(val.dev*100).toFixed(0)+'%</b>'+T2(" vs the blended estimate."," ऊपर/नीचे है।")+'</div></div>';
+    h+='<table class="vtable"><thead><tr><th style="text-align:left">'+T2("Method","तरीका")+'</th><th>'+T2("Fair value / share","उचित भाव / शेयर")+'</th><th style="text-align:left">'+T2("Assumptions","मान्यताएँ")+'</th></tr></thead><tbody>';
+    val.methods.forEach(m=> h+='<tr><td>'+m.name+'</td><td>₹'+fmtN(m.value,0)+'</td><td style="text-align:left;white-space:normal">'+m.detail+'</td></tr>');
+    h+='</tbody></table>';
+    h+='<p style="margin-top:8px;font-size:12px;color:var(--muted)">'+T2("Fixed methodology (identical for every company): Historical P/E = median FY P/E × latest EPS · DCF = latest FCF grown at its own CAGR (clamped 2–18%) for 5 years, 4% terminal growth, 12% discount · Graham = √(22.5 × EPS × book value/share) · Blend = 50/35/15. Full formula list is in the Beginner's Guide (📖).","तय पद्धति (हर कंपनी के लिए एक जैसी): ऐतिहासिक P/E = FY P/E का माध्यिका × पिछले वित्त-वर्ष का EPS · DCF = पिछले वित्त-वर्ष की FCF उसकी अपनी CAGR (2–18% सीमा) से 5 साल, 4% टर्मिनल, 12% छूट-दर · ग्राहम = √(22.5 × EPS × बही-मूल्य/शेयर) · मिश्रण = 50/35/15। पूरा फ़ॉर्मूला 📖 गाइड में है।")+'</p>';
+    if(isBank) h+='<p style="margin-top:8px;font-size:12.5px;color:var(--muted)">'+T2("Note: for banks/lenders/insurers, DCF-on-FCF and Graham methods are unreliable; weight the historical-P/E view and compare price-to-book vs ROE instead.","नोट: बैंक/NBFC/बीमा के लिए DCF और ग्राहम तरीके भरोसेमंद नहीं; ऐतिहासिक P/E देखें और P/B बनाम ROE की तुलना करें।")+'</p>';
+  } else {
+    h+='<p>'+T2("Not enough data (positive EPS/FCF history) to compute a mechanical fair value for this company.","पर्याप्त डेटा नहीं (EPS/FCF का पॉज़िटिव इतिहास चाहिए), इसलिए उचित भाव नहीं निकाला जा सका।")+'</p>';
+  }
+  h+='<div class="disc" style="margin-top:10px"><b>'+T2("Important:","ज़रूरी बात:")+'</b> '+T2("this verdict is a mechanical estimate from historical filings only. It ignores management quality, order books, industry disruption and market sentiment, and it is <b>not investment advice</b> — I’m not a licensed financial advisor. Use it as a starting point, and verify against official NSE filings and your own judgment before any decision.","यह राय सिर्फ पुराने आँकड़ों से निकाला गया यांत्रिक अनुमान है। इसमें प्रबंधन की गुणवत्ता, ऑर्डर बुक, इंडस्ट्री के बदलाव और बाज़ार का मिज़ाज शामिल नहीं है, और यह <b>निवेश सलाह नहीं</b> है — मैं लाइसेंसधारी सलाहकार नहीं हूँ। इसे शुरुआती बिंदु मानें और कोई भी फ़ैसला NSE की आधिकारिक फ़ाइलिंग और अपनी समझ से जाँचकर ही लें।")+'</div>';
+  h+='</div>';
+  pane.innerHTML=h;
+}
+
+
+/* ================= EXCEL EXPORT (dynamic workbook) =================
+   - Statement sheets hold the filed numbers (₹ Cr).
+   - Ratios sheet contains LIVE Excel formulas referencing statement cells,
+     so editing any input recalculates every ratio.
+   - PivotData sheet is a flat, pivot-ready table (Insert → PivotTable).
+   - Native embedded charts/pivots cannot be created by the free in-browser
+     engine, so ReadMe explains the 2-click route. */
+function exportXL(){
+  if(!DATA) return;
+  if (typeof XLSX === "undefined"){ exportCSV(); return; } // Excel lib blocked → CSV fallback
+  const wb = XLSX.utils.book_new();
+  const li = lang==="en"?0:1;
+  const years = DATA.years;
+  const colOf = i => String.fromCharCode(66+i); // B, C, D, ...
+  const cellMap = {}; // key -> {s: sheetName, row}
+  const pivot = [[T2("Statement","विवरण"), T2("Line Item","मद"), T2("Fiscal Year","वित्त-वर्ष"), T2("Unit","इकाई"), T2("Value","मूल्य")]];
+
+
+  const mkStatement = (rows, name) => {
+    const aoa = [[name+" (₹ Cr unless noted)", ...years.map(fyLbl)]];
+    let rowNum = 1;
+    for(const r of rows){
+      if(r.sec){ aoa.push([r.sec[li]||r.sec[0]]); rowNum++; continue; }
+      const vals = years.map(y=>r.get(y));
+      if(vals.every(v=>v==null)) continue; // mirror the UI: skip unreported rows
+      const label = r.l[li]||r.l[0];
+      aoa.push([label, ...vals.map(v=>{
+        if(v==null) return "";
+        if(r.fmt===fmtPct) return {t:"n", v:+v.toFixed(4), z:"0.0%"};
+        if(r.fmt) return +v.toFixed(2);          // EPS etc.
+        return +(v/CR).toFixed(2);               // ₹ Cr
+      })]);
+      rowNum++;
+      if(r.key) cellMap[r.key] = {s:name, row:rowNum};
+      // pivot-ready long rows
+      years.forEach((y,i)=>{ const v=vals[i]; if(v==null) return;
+        const unit = r.fmt===fmtPct ? "%" : (r.fmt ? "₹" : "₹ Cr");
+        const val  = r.fmt===fmtPct ? +(v*100).toFixed(2) : (r.fmt ? +v.toFixed(2) : +(v/CR).toFixed(2));
+        pivot.push([name, label, fy(y), unit, val]);
+      });
+    }
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), name.slice(0,31));
+  };
+
+
+  const PL=T2("Profit & Loss","Profit & Loss"), BS=T2("Balance Sheet","Balance Sheet"), CF=T2("Cash Flow","Cash Flow");
+  mkStatement(plRows(), PL);
+  mkStatement(bsRows(), BS);
+  mkStatement(cfRows(), CF);
+
+
+  // --- Ratios sheet: live formulas referencing the statement cells ---
+  const addr=(key,c)=>{ const m=cellMap[key]; return m? "'"+m.s+"'!"+c+m.row : null; };
+  const div=(a,b)=> (a&&b)? "("+a+")/("+b+")" : null;
+  const ratioDefs=[
+    [T2("Gross Margin","सकल मार्जिन"),        "0.0%", c=>div(addr("GrossProfit",c),addr("TotalRevenue",c))],
+    [T2("EBITDA Margin","EBITDA मार्जिन"),     "0.0%", c=>div(addr("EBITDA",c),addr("TotalRevenue",c))],
+    [T2("Operating Margin","परिचालन मार्जिन"), "0.0%", c=>div(addr("OperatingIncome",c),addr("TotalRevenue",c))],
+    [T2("Net Margin","शुद्ध मार्जिन"),          "0.0%", c=>div(addr("NetIncome",c),addr("TotalRevenue",c))],
+    [T2("ROE","ROE"),                          "0.0%", c=>div(addr("NetIncome",c),addr("StockholdersEquity",c))],
+    [T2("ROA","ROA"),                          "0.0%", c=>div(addr("NetIncome",c),addr("TotalAssets",c))],
+    [T2("ROCE","ROCE"),                        "0.0%", c=>{const e=addr("EBIT",c),t=addr("TotalAssets",c),l=addr("CurrentLiabilities",c); return (e&&t&&l)? "("+e+")/(("+t+")-("+l+"))" : null;}],
+    [T2("Debt / Equity","कर्ज़ / इक्विटी"),     "0.00", c=>div(addr("TotalDebt",c),addr("StockholdersEquity",c))],
+    [T2("Current Ratio","चालू अनुपात"),        "0.00", c=>div(addr("CurrentAssets",c),addr("CurrentLiabilities",c))],
+    [T2("Interest Coverage","ब्याज कवरेज"),    "0.0",  c=>div(addr("EBIT",c),addr("InterestExpense",c))],
+    [T2("Asset Turnover","संपत्ति उपयोग"),      "0.00", c=>div(addr("TotalRevenue",c),addr("TotalAssets",c))],
+    [T2("FCF Margin","FCF मार्जिन"),            "0.0%", c=>div(addr("FreeCashFlow",c),addr("TotalRevenue",c))],
+    [T2("CFO / PAT","नकदी / मुनाफ़ा"),          "0.00", c=>div(addr("OperatingCashFlow",c),addr("NetIncome",c))],
+    [T2("Dividend Payout","डिविडेंड भुगतान"),  "0.0%", c=>{const d=addr("CashDividendsPaid",c),n=addr("NetIncome",c); return (d&&n)? "ABS("+d+")/("+n+")" : null;}]
+  ];
+  const raoa=[[T2("Ratio (live formulas — edit statements and these recalculate)","अनुपात (जीवित फ़ॉर्मूले — विवरण बदलें तो ये अपने-आप बदलेंगे)"), ...years.map(fyLbl)]];
+  for(const [label,z,fx] of ratioDefs){
+    const row=[label];
+    years.forEach((y,i)=>{ const f=fx(colOf(i)); row.push(f? {t:"n", f:f, z:z} : ""); });
+    if(row.slice(1).some(x=>x!=="")) raoa.push(row);
+  }
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(raoa), T2("Ratios (live)","Ratios (live)"));
+
+
+  // --- PivotData sheet (flat, pivot-ready) ---
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pivot), "PivotData");
+
+
+  // --- ReadMe ---
+  const rd=[
+    [DATA.symbol+" — "+T2("Dynamic financial workbook","डायनामिक वित्तीय वर्कबुक")],
+    [""],
+    [T2("1) 'Ratios (live)' uses real Excel formulas linked to the statement sheets — change any filed number and every ratio recalculates instantly.","1) 'Ratios (live)' में असली एक्सेल फ़ॉर्मूले हैं जो विवरण शीटों से जुड़े हैं — कोई भी संख्या बदलें, सारे अनुपात तुरंत बदल जाएँगे।")],
+    [T2("2) PIVOT: open the 'PivotData' sheet, click any cell in the table, then Insert → PivotTable → OK. Drag 'Line Item' to Rows, 'Fiscal Year' to Columns, 'Value' to Values.","2) पिवट: 'PivotData' शीट खोलें, टेबल में किसी सेल पर क्लिक करें, फिर Insert → PivotTable → OK। 'Line Item' को Rows में, 'Fiscal Year' को Columns में, 'Value' को Values में खींचें।")],
+    [T2("3) CHART: select a row (e.g. Revenue) with its year headers on any statement sheet, then Insert → Recommended Charts. Charts made this way stay linked to the cells.","3) चार्ट: किसी विवरण शीट पर कोई पंक्ति (जैसे आय) और उसके वर्ष-हेडर चुनें, फिर Insert → Recommended Charts। ऐसे बने चार्ट सेल से जुड़े रहते हैं।")],
+    [T2("Note: pre-embedded charts/pivots cannot be generated by the free in-browser engine — the two steps above take ~10 seconds and stay fully linked.","नोट: पहले से बने चार्ट/पिवट मुफ़्त ब्राउज़र इंजन से नहीं बन सकते — ऊपर के दो कदम ~10 सेकंड लेते हैं और पूरी तरह लिंक रहते हैं।")],
+    [""],
+    [T2("Source: exchange-filed figures via Yahoo Finance · Generated on ","स्रोत: एक्सचेंज में दाख़िल आँकड़े (Yahoo Finance) · तारीख़ ")+new Date().toLocaleDateString("en-IN")]
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rd), "ReadMe");
+
+
+  XLSX.writeFile(wb, DATA.symbol+"_financials.xlsx");
+}
+function exportCSV(){
+  let out = "";
+  const li = lang==="en"?0:1;
+  const mk = (rows,name)=>{
+    out += name+"\n"+["Item (₹ Cr)",...DATA.years.map(fyLbl)].join(",")+"\n";
+    for(const r of rows){
+      if(r.sec){ out += (r.sec[li]||r.sec[0])+"\n"; continue; }
+      out += '"'+(r.l[li]||r.l[0])+'",'+DATA.years.map(y=>{const v=r.get(y); if(v==null)return ""; if(r.fmt===fmtPct)return (v*100).toFixed(2); if(r.fmt)return v.toFixed(3); return (v/CR).toFixed(2);}).join(",")+"\n";
+    }
+    out += "\n";
+  };
+  mk(plRows(),"PROFIT & LOSS"); mk(bsRows(),"BALANCE SHEET"); mk(cfRows(),"CASH FLOW"); mk(ratioRows(),"RATIOS");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF"+out],{type:"text/csv"}));
+  a.download = DATA.symbol+"_financials.csv"; a.click();
+}
+
+
+/* ================= MAIN ================= */
+async function analyze(symRaw){
+  const sym = symRaw.trim().toUpperCase().replace(/\.NS$/,"");
+  if(!sym) return;
+  const st = document.getElementById("status"), btn = document.getElementById("goBtn");
+  st.className=""; st.style.display="block";
+  st.innerHTML = '<span class="spinner"></span>'+T2('Pulling posted financials for <b>'+esc(sym)+'</b> — this can take 10–30 seconds…','<b>'+esc(sym)+'</b> के नतीजे लाए जा रहे हैं — 10–30 सेकंड लग सकते हैं…');
+  btn.disabled = true;
+  document.getElementById("report").style.display="none";
+  try{
+    const ysym = sym + ".NS";
+    const [fund, price, si] = await Promise.all([fetchFundamentals(ysym), fetchPrice(ysym), fetchSectorInfo(sym)]);
+    if(!fund.years.length) throw new Error(T2("No annual financials found for '"+sym+"'. Check the NSE symbol (e.g. TCS, RELIANCE, HDFCBANK).","'"+sym+"' के सालाना नतीजे नहीं मिले। NSE सिंबल जाँचें (जैसे TCS, RELIANCE, HDFCBANK)।"));
+    DATA = {...fund, symbol: sym, si};
+    LASTPRICE = price;
+    renderReport();
+    document.getElementById("report").style.display="block";
+    st.style.display="none";
+  }catch(e){
+    st.className="err";
+    st.textContent = T2("Could not load data: ","डेटा नहीं मिल पाया: ") + e.message;
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+
+function renderReport(){
+  if(!DATA || !LASTPRICE) return;
+  const price = LASTPRICE, sym = DATA.symbol;
+  const asOn = price.meta.regularMarketTime ? new Date(price.meta.regularMarketTime*1000).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "";
+  document.getElementById("coName").textContent = price.meta.longName || price.meta.shortName || sym;
+  document.getElementById("coTick").textContent = "NSE: "+sym;
+  document.getElementById("coPx").innerHTML = "₹"+fmtN(price.meta.regularMarketPrice,2)+" <span class='pxnote'>"+tr("pxnote")+asOn+" · "+esc(price.meta.fullExchangeName||"NSE")+"</span>";
+  document.getElementById("nseLink").innerHTML =
+    T2('Official filings: ','आधिकारिक फ़ाइलिंग: ')+'<a target="_blank" rel="noopener" href="https://www.nseindia.com/get-quotes/equity?symbol='+encodeURIComponent(sym)+'">'+T2('NSE quote & announcements','NSE भाव व घोषणाएँ')+'</a> · '+
+    '<a target="_blank" rel="noopener" href="https://www.nseindia.com/companies-listing/corporate-filings-financial-results">'+T2('NSE financial results filings','NSE वित्तीय नतीजे')+'</a>';
+  buildCards(price);
+  const isBankd = /bank|nbfc|credit|insurance|financial/i.test(((DATA.si||{}).industry||"")+((DATA.si||{}).sector||""));
+  const missNote = () => buildTable.missing && buildTable.missing.length
+    ? '<p style="10px;font-size:12px;color:var(--muted)"><b>'+tr("empty_note")+'</b> '+buildTable.missing.join(" · ")+(isBankd? "<br>"+tr("empty_bank") : "")+'</p>' : "";
+  document.getElementById("pane-pl").innerHTML = buildTable(plRows(), DATA.years) + missNote();
+  document.getElementById("pane-bs").innerHTML = buildTable(bsRows(), DATA.years) + missNote();
+  document.getElementById("pane-cf").innerHTML = buildTable(cfRows(), DATA.years) + missNote();
+  document.getElementById("pane-rt").innerHTML = buildTable(ratioRows(), DATA.years, T2("Ratio","अनुपात"), benchFor()) + missNote()
+    + '<p style="10px;font-size:12px;color:var(--muted)">'+tr("indnote")+'</p>';
+  refreshTabGuide();
+  const fewNote = DATA.years.length<5 ? T2(" Note: the source carries only "+DATA.years.length+" fiscal years for this company — smaller/recently-listed companies often have shorter published history."," नोट: स्रोत में इस कंपनी के सिर्फ "+DATA.years.length+" वित्त-वर्ष उपलब्ध हैं — छोटी/नई सूचीबद्ध कंपनियों का इतिहास अक्सर छोटा होता है।") : "";
+  document.getElementById("srcNote").innerHTML =
+    "<b>"+T2("Data notes:","डेटा नोट:")+"</b> "+T2("Annual figures as reported by the company in exchange filings (consolidated where available), aggregated via Yahoo Finance for "+DATA.years.length+" fiscal year(s): "+DATA.years.map(fy).join(", ")+". NSE India's own API does not permit direct browser access, so this tool uses the exchange-filed data mirror and links you to the official NSE filing pages above for verification. Banks/NBFCs report a different P&L structure, so some rows (e.g. gross profit, inventory) may be blank for them. Amounts in ₹ Crore.",
+    "सालाना आँकड़े वही हैं जो कंपनी ने एक्सचेंज में दाख़िल किए (जहाँ उपलब्ध हो, कंसोलिडेटेड), Yahoo Finance के ज़रिए "+DATA.years.length+" वित्त-वर्षों के लिए: "+DATA.years.map(fy).join(", ")+"। पुष्टि के लिए ऊपर दिए NSE लिंक देखें। बैंक/NBFC का P&L ढाँचा अलग होता है, इसलिए कुछ पंक्तियाँ खाली दिख सकती हैं। रकम ₹ करोड़ में।") + fewNote;
+  try{
+    if (typeof Chart !== "undefined") buildCharts(price);
+    else document.getElementById("pane-ch").innerHTML = '<div style="padding:20px;color:var(--muted)">'+T2("Charts unavailable — the chart library (cdnjs.cloudflare.com) is blocked on this network. All tables and export still work.","चार्ट उपलब्ध नहीं — चार्ट लाइब्रेरी इस नेटवर्क पर ब्लॉक है। बाकी सब काम करेगा।")+'</div>';
+  }catch(chErr){ console.warn("chart render failed", chErr); }
+  buildAnalysisTab(price).catch(e=>{ document.getElementById("pane-ov").innerHTML='<p style="padding:20px;color:var(--neg)">'+T2("Analysis section failed: ","विश्लेषण नहीं बन पाया: ")+esc(e.message)+'</p>'; });
+}
+
+
+/* ================= UI WIRING ================= */
+const inp = document.getElementById("symInput"), sug = document.getElementById("suggest");
+document.getElementById("goBtn").onclick = ()=>{ sug.style.display="none"; analyze(inp.value); };
+inp.addEventListener("keydown", e=>{ if(e.key==="Enter"){ sug.style.display="none"; analyze(inp.value); }});
+let debounce;
+inp.addEventListener("input", ()=>{
+  clearTimeout(debounce);
+  const q = inp.value.trim();
+  if(q.length < 2){ sug.style.display="none"; return; }
+  debounce = setTimeout(async ()=>{
+    const res = await searchSymbols(q);
+    if(!res.length){ sug.style.display="none"; return; }
+    sug.innerHTML = res.map(r=>`<div data-s="${esc(r.symbol.replace(".NS",""))}"><b>${esc(r.symbol.replace(".NS",""))}</b><span class="nm">${esc(r.shortname||r.longname||"")}</span></div>`).join("");
+    sug.style.display="block";
+    sug.querySelectorAll("div").forEach(d=> d.onclick = ()=>{ inp.value = d.dataset.s; sug.style.display="none"; analyze(d.dataset.s); });
+  }, 350);
+});
+document.addEventListener("click", e=>{ if(!sug.contains(e.target) && e.target!==inp) sug.style.display="none"; });
+document.getElementById("chips").innerHTML = POPULAR.map(s=>`<span>${s}</span>`).join("");
+document.querySelectorAll("#chips span").forEach(c=> c.onclick = ()=>{ inp.value=c.textContent; analyze(c.textContent); });
+document.getElementById("tabs").addEventListener("click", e=>{
+  if(e.target.tagName!=="BUTTON" || !e.target.dataset.p) return;
+  document.querySelectorAll("#tabs button[data-p]").forEach(b=>b.classList.remove("on"));
+  document.querySelectorAll(".pane").forEach(p=>p.classList.remove("on"));
+  e.target.classList.add("on");
+  document.getElementById("pane-"+e.target.dataset.p).classList.add("on");
+  ACTIVETAB = e.target.dataset.p;
+  refreshTabGuide();
+});
+document.getElementById("xlBtn").onclick = exportXL;
+
+
+/* ---- how-to-read ⓘ beside the tabs ---- */
+document.getElementById("tabInfoBtn").onclick = ()=>{
+  const gd=document.getElementById("tabGuide");
+  gd.classList.toggle("open");
+  refreshTabGuide();
+};
+
+
+/* ---- floating tooltip engine (never clipped by table scroll/sticky columns) ---- */
+const tipbox = document.getElementById("tipbox");
+function showTip(b){
+  const term=b.dataset.term||"", tip=b.dataset.tip||"", f=b.dataset.f||"";
+  tipbox.innerHTML = "<b>"+esc(term)+"</b><ul><li>"+esc(tip)+"</li>"+(f? "<li>🧮 "+esc(f)+"</li>":"")+"</ul>";
+  tipbox.style.display="block";
+  const r=b.getBoundingClientRect(), W=300, pad=8;
+  let x=r.right+10; if(x+W>window.innerWidth-pad) x=Math.max(pad, r.left-W-10);
+  let y=r.top-6;
+  tipbox.style.left=x+"px"; tipbox.style.top=y+"px";
+  const bh=tipbox.offsetHeight;
+  if(y+bh>window.innerHeight-pad) tipbox.style.top=Math.max(pad, window.innerHeight-bh-pad)+"px";
+}
+function hideTip(){ tipbox.style.display="none"; }
+document.addEventListener("mouseover", e=>{ const b=e.target.closest && e.target.closest(".ibtn"); if(b) showTip(b); });
+document.addEventListener("mouseout",  e=>{ if(e.target.closest && e.target.closest(".ibtn")) hideTip(); });
+document.addEventListener("focusin",   e=>{ const b=e.target.closest && e.target.closest(".ibtn"); if(b) showTip(b); });
+document.addEventListener("focusout",  e=>{ if(e.target.closest && e.target.closest(".ibtn")) hideTip(); });
+window.addEventListener("scroll", hideTip, true);
+
+
+/* ---- Branded PDF report (opens print dialog → Save as PDF) ---- */
+async function pdfCharts(){
+  if(typeof Chart==="undefined" || !DATA || !LASTPRICE || !PXPTS.length) return [];
+  const host=document.createElement("div");
+  host.style.cssText="position:fixed;left:-12000px;top:0;background:#fff;";
+  document.body.appendChild(host);
+  const lbl=DATA.years.map(fyLbl), cr=crOf(), mg=mgOf();
+  const cfgs=[priceCfg(PXPTS), revPatCfg(lbl,cr), marginCfg(lbl,mg), cashCfg(lbl,cr)];
+  const imgs=[];
+  for(const cfg of cfgs){
+    const c=document.createElement("canvas"); c.width=800; c.height=300;
+    host.appendChild(c);
+    const ch=new Chart(c,{...cfg, options:{...cfg.options, responsive:false, animation:false, devicePixelRatio:2}});
+    await new Promise(r=>setTimeout(r,40));
+    try{ imgs.push(ch.toBase64Image("image/png",1)); }catch(e){}
+    ch.destroy();
+  }
+  document.body.removeChild(host);
+  return imgs;
+}
+async function exportPDF(){
+  if(!DATA || !LASTPRICE) return;
+  const btn=document.getElementById("pdfBtn"); btn.disabled=true;
+  try{
+    const price=LASTPRICE, sym=DATA.symbol, name=price.meta.longName||price.meta.shortName||sym;
+    const li=lang==="en"?0:1;
+    const strip=s=>s.replace(/<span class="ibtn"[\s\S]*?<\/span>/g,"");
+    const {pos,neg}=prosCons();
+    const val=valuation(price);
+    const si=DATA.si||{};
+    const note=industryNote(si.sector,si.industry);
+    const rcg=cagrK("TotalRevenue"), pcg=cagrK("NetIncome");
+    const asOn=price.meta.regularMarketTime? new Date(price.meta.regularMarketTime*1000).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"";
+    const imgs=await pdfCharts();
+    const head='<div class="brand"><div><div class="co">'+esc(name)+'</div><div class="sub">NSE: '+esc(sym)+' · ₹'+fmtN(price.meta.regularMarketPrice,2)+' · '+tr("pxnote")+asOn+'</div></div>'
+      +'<div class="mark"><div class="tag">'+T2("Financial Insights","वित्तीय विश्लेषण")+'</div></div></div>';
+    let p1=head+'<h2>'+tr("s_about")+'</h2>';
+    if(si.sector||si.industry) p1+='<p class="tg">'+esc(si.sector||"")+' · '+esc(si.industry||"")+'</p>';
+    if(LASTWIKI) p1+='<p>'+esc(LASTWIKI)+'</p>';
+    p1+='<h2>'+tr("s_ind")+'</h2><p>'+esc(note.o)+'</p>';
+    p1+='<h2>'+tr("s_out")+'</h2><p>'+esc(note.f)+'</p>';
+    p1+='<p>'+tr("rec1")+rcg.n+tr("rec2")+'<b>'+fmtPct(rcg.v)+'</b>'+tr("rec3")+'<b>'+fmtPct(pcg.v)+'</b>'+tr("rec4")+'</p>';
+    p1+='<h2>'+tr("s_books")+'</h2><div class="cols">';
+    p1+='<div class="box bp"><h3>'+tr("strengths")+'</h3><ul>'+(pos.map(x=>"<li>"+x+"</li>").join("")||"<li>"+tr("nostr")+"</li>")+'</ul></div>';
+    p1+='<div class="box bn"><h3>'+tr("watch")+'</h3><ul>'+(neg.map(x=>"<li>"+x+"</li>").join("")||"<li>"+tr("noneg")+"</li>")+'</ul></div></div>';
+    if(val){
+      const lblv={under:tr("under"),fair:tr("fairv"),over:tr("over")}[val.verdict];
+      p1+='<h2>'+tr("s_val")+'</h2><p><span class="badge '+val.verdict+'">'+lblv+'</span> &nbsp;'+T2("Blended fair-value","मिला-जुला उचित भाव")+': <b>₹'+fmtN(val.fair,0)+'</b> (₹'+fmtN(val.lo,0)+'–₹'+fmtN(val.hi,0)+') · '+T2("market price is ","बाज़ार भाव ")+'<b>'+(val.dev>=0?"+":"")+(val.dev*100).toFixed(0)+'%</b></p>';
+      p1+='<table><tr><th style="text-align:left">'+T2("Method","तरीका")+'</th><th>₹/'+T2("share","शेयर")+'</th><th style="text-align:left">'+T2("Assumptions","मान्यताएँ")+'</th></tr>'+val.methods.map(m=>'<tr><td>'+m.name+'</td><td style="text-align:right">₹'+fmtN(m.value,0)+'</td><td>'+m.detail+'</td></tr>').join("")+'</table>';
+    }
+    p1+='<p class="disc">'+T2("Mechanical estimate from historical exchange filings — not investment advice. Verify against official NSE filings.","पुराने एक्सचेंज आँकड़ों से यांत्रिक अनुमान — निवेश सलाह नहीं। NSE की आधिकारिक फ़ाइलिंग से पुष्टि करें।")+'</p>';
+    const pCh=head+'<h2>'+tr("tab_ch")+'</h2>'+imgs.map(i=>'<img src="'+i+'">').join("");
+    const mkP=(t,html)=>head+'<h2>'+t+'</h2>'+strip(html);
+    const pages=[p1,pCh,
+      mkP(tr("tab_pl"), buildTable(plRows(),DATA.years)),
+      mkP(tr("tab_bs"), buildTable(bsRows(),DATA.years)),
+      mkP(tr("tab_cf"), buildTable(cfRows(),DATA.years)),
+      mkP(tr("tab_rt"), buildTable(ratioRows(),DATA.years,T2("Ratio","अनुपात"),benchFor()))];
+    const css='@page{size:A4;margin:12mm}'
+      +'body{font-family:Poppins,Inter,"Segoe UI",sans-serif;color:#16233d;font-size:11.5px;line-height:1.55;margin:0}'
+      +'.page{page-break-after:always}.page:last-child{page-break-after:auto}'
+      +'.brand{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1a56db;padding-bottom:8px;margin-bottom:12px}'
+      +'.co{font-size:19px;font-weight:800;color:#12335f}'
+      +'.sub{font-size:10.5px;color:#5e6b84;margin-top:2px}'
+      +'.mark{text-align:right}.tag{font-size:10px;color:#1a56db;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}'
+      +'h2{font-size:13.5px;color:#1a56db;margin:12px 0 5px}h3{font-size:11.5px;margin-bottom:4px}'
+      +'p{margin:4px 0}.tg{color:#1a56db;font-weight:600}'
+      +'.cols{display:flex;gap:10px}.box{flex:1;border:1px solid #dde5f2;border-radius:8px;padding:8px 10px}'
+      +'.bp{background:#effaf5}.bn{background:#fdf3f2}.box ul{margin-left:14px}.box li{margin-bottom:3px}'
+      +'.badge{display:inline-block;padding:4px 14px;border-radius:6px;color:#fff;font-weight:800;font-size:12px}'
+      +'.badge.under{background:#12b76a}.badge.fair{background:#f4a63b}.badge.over{background:#e0524a}'
+      +'table{width:100%;border-collapse:collapse;font-size:10px;margin-top:4px}'
+      +'th,td{border:1px solid #dde5f2;padding:4px 7px;text-align:right}'
+      +'th:first-child,td:first-child{text-align:left}th{background:#e8effc;color:#12335f}'
+      +'tr.sec td{background:#f0f4fc;font-weight:700;color:#1a56db;text-align:left}'
+      +'td.neg{color:#e0524a}'
+      +'img{width:100%;margin:6px 0;border:1px solid #dde5f2;border-radius:6px}'
+      +'.disc{font-size:9.5px;color:#8a6d1a;background:#fff8e6;border:1px solid #f0dfae;border-radius:6px;padding:6px 9px;margin-top:10px}';
+    const doc='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(sym)+' — '+T2("Financial Report","वित्तीय रिपोर्ट")+'</title><style>'+css+'</style></head><body>'
+      +pages.map(p=>'<div class="page">'+p+'</div>').join("")+'</body></html>';
+    const f=document.createElement("iframe");
+    f.style.cssText="position:fixed;left:-12000px;top:0;width:900px;height:700px;";
+    document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(doc); f.contentDocument.close();
+    setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){} setTimeout(()=>{ try{document.body.removeChild(f);}catch(e){} }, 60000); }, 500);
+  } finally { btn.disabled=false; }
+}
+document.getElementById("pdfBtn").onclick = exportPDF;
+
+
+/* ---- price chart range buttons ---- */
+document.querySelectorAll("#pxRange button").forEach(b=> b.onclick = ()=>{
+  document.querySelectorAll("#pxRange button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");
+  if(PXPTS.length) drawPrice(+b.dataset.r);
+});
+
+
+/* ---- language toggle & static text ---- */
+function applyLang(){
+  document.getElementById("uiTitle").textContent = tr("title");
+  document.getElementById("uiSub").textContent = tr("sub");
+  document.getElementById("uiGuide").textContent = tr("guide");
+  document.getElementById("langBtn").textContent = tr("langBtn");
+  document.getElementById("goBtn").textContent = tr("analyze");
+  inp.placeholder = tr("ph");
+  document.getElementById("uiStat").textContent = tr("stat");
+  document.getElementById("uiStatNote").textContent = tr("statNote");
+  document.getElementById("xlBtn").textContent = tr("exp");
+  document.getElementById("pdfBtn").textContent = T2("🖨 PDF Report","🖨 PDF रिपोर्ट");
+  document.querySelectorAll("#tabs button[data-p]").forEach(b=>{ b.innerHTML = tr(b.dataset.t); });
+  document.getElementById("gTitle").textContent = tr("gtitle");
+  if(gm.classList.contains("open")) renderGuide();
+  refreshTabGuide();
+  renderReport(); // re-render tables/cards/analysis in the new language (no refetch)
+}
+document.getElementById("langBtn").onclick = ()=>{ lang = (lang==="en") ? "hi" : "en"; applyLang(); };
+
+
+/* ---- beginner's guide modal ---- */
+const gm = document.getElementById("guideModal");
+let GSEC_ACTIVE = 0; // slidable guide: 0-3 = statement sections, 4 = formulas
+function renderGuide(){
+  const li = lang==="en" ? 0 : 1;
+  const terms = GUIDE[lang];
+  const labels=[tr("tab_pl"), tr("tab_bs"), tr("tab_cf"), tr("tab_rt"), "🧮 "+T2("Formulas","फ़ॉर्मूले")];
+  const strip='<div class="gtabs">'+labels.map((l,i)=>'<button type="button" data-gi="'+i+'" class="'+(i===GSEC_ACTIVE?"on":"")+'">'+l+'</button>').join("")+'</div>';
+  let body="";
+  if(GSEC_ACTIVE<4){
+    const sec=GUIDE_SEC[GSEC_ACTIVE];
+    body += '<div class="gsec"><b>'+sec.h[li]+'</b><p>'+sec.d[li]+'</p></div>';
+    body += sec.idx.map(i=>{ const e=terms[i]; return '<div class="gterm"><b>'+e.t+'</b><p>'+e.d+'</p><p class="ghow">'+T2("👉 How to use: ","👉 कैसे इस्तेमाल करें: ")+e.h+'</p></div>'; }).join("");
+  } else {
+    body += '<div class="gsec"><b>🧮 '+T2("Fixed formulas used everywhere on this site","इस साइट पर हर जगह इस्तेमाल हुए तय फ़ॉर्मूले")+'</b>';
+    body += '<p>'+T2("Every figure is computed with the same fixed formula for every company, from the company's exchange-filed numbers. Where the source also reports a figure (EPS, gross profit, working capital, FCF), the Data Verification section re-computes it and confirms the match.","हर आँकड़ा हर कंपनी के लिए एक ही तय फ़ॉर्मूले से, कंपनी के एक्सचेंज में दाख़िल आँकड़ों से निकाला जाता है। जहाँ स्रोत खुद भी आँकड़ा देता है (EPS, सकल लाभ, कार्यशील पूंजी, FCF), वहाँ 'आँकड़ों की जाँच' खंड उसे दोबारा गणना कर मिलान की पुष्टि करता है।")+'</p></div>';
+    body += '<div class="gterm"><p style="line-height:1.9">' + Object.entries(FORMULA).map(([k,f])=>'<b>'+k+'</b> = '+f).join('<br>') + '</p>';
+    body += '<p style="line-height:1.9">' + METHODOLOGY.map(([k,f])=>'<b>'+k+'</b>: '+f).join('<br>') + '</p></div>';
+  }
+  const nav='<div class="gnav"><button type="button" id="gPrev"'+(GSEC_ACTIVE===0?" disabled":"")+'>‹ '+T2("Previous","पिछला")+'</button>'
+    +'<button type="button" id="gNext"'+(GSEC_ACTIVE===4?" disabled":"")+'>'+T2("Next","अगला")+' ›</button></div>';
+  const gb=document.getElementById("gBody");
+  gb.innerHTML = strip + body + nav;
+  gb.querySelectorAll(".gtabs button").forEach(b=> b.onclick=()=>{ GSEC_ACTIVE=+b.dataset.gi; renderGuide(); });
+  const pv=document.getElementById("gPrev"), nx=document.getElementById("gNext");
+  if(pv) pv.onclick=()=>{ if(GSEC_ACTIVE>0){ GSEC_ACTIVE--; renderGuide(); } };
+  if(nx) nx.onclick=()=>{ if(GSEC_ACTIVE<4){ GSEC_ACTIVE++; renderGuide(); } };
+}
+/* swipe left/right inside the guide to slide sections */
+let gTouchX=null;
+gm.addEventListener("touchstart", e=>{ gTouchX=e.touches[0].clientX; }, {passive:true});
+gm.addEventListener("touchend", e=>{
+  if(gTouchX==null) return;
+  const dx=e.changedTouches[0].clientX-gTouchX; gTouchX=null;
+  if(Math.abs(dx)>60){
+    if(dx<0 && GSEC_ACTIVE<4){ GSEC_ACTIVE++; renderGuide(); }
+    else if(dx>0 && GSEC_ACTIVE>0){ GSEC_ACTIVE--; renderGuide(); }
+  }
+}, {passive:true});
+document.getElementById("guideBtn").onclick = ()=>{ renderGuide(); document.getElementById("gTitle").textContent=tr("gtitle"); gm.classList.add("open"); };
+document.getElementById("gClose").onclick = ()=> gm.classList.remove("open");
+gm.addEventListener("click", e=>{ if(e.target===gm) gm.classList.remove("open"); });
+</script>
+</body>
+</html>
+
